@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LEFT BEHIND — PV 애니매틱 002 (한 번의 후진)</title>
+<!-- 글꼴: 독백 = Noto Serif KR, 표시·자막 = 갈무리 11(게임 UI 글꼴). 001과 같은 버전 고정 CDN. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5.1.1/300.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-kr@5.1.1/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.39.4/dist/galmuri.css">
+<style>
+  :root{
+    --bone:#e4dfd3; --bone-dim:#a29d92;
+    --amber:#ffb000; --amber-dim:#8a5e00;
+    --topaz:#f0c46a;   /* 독백(토파즈 시점) 글자색: 대표색 기울임 (narrative-voice.md §4) */
+    --ink:#07080a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;background:#000;overflow:hidden;cursor:none}
+  body.show-cursor{cursor:default}
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;background:var(--ink);overflow:hidden}
+  #gl{position:absolute;inset:0;width:1920px;height:1080px;display:block}
+  #fallback{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,#3a3d40 0%,#121315 55%,#000 100%);display:none}
+  .layer{position:absolute;inset:0;pointer-events:none}
+  .bar{position:absolute;left:0;width:100%;height:118px;background:#000;z-index:30}
+  .bar.top{top:0}.bar.bot{bottom:0}
+  /* 페이드는 배경만 덮는다(글은 위에 뜬다) */
+  #fade{position:absolute;inset:0;background:#000;z-index:11;opacity:1}
+
+  /* 실루엣: 3D 위치에서 투영해 놓는다(JS). 깊이에 따라 크기·안개·흐림이 바뀐다 */
+  .fig{position:absolute;left:0;top:0;z-index:12;transform-origin:0 0;will-change:transform,opacity,filter;pointer-events:none}
+
+  .line{position:absolute;left:0;width:100%;text-align:center;white-space:pre;z-index:20;will-change:opacity,transform,filter;
+    text-shadow:0 0 22px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+  .mono{font-family:'Noto Serif KR',serif;font-weight:300;font-style:italic;color:var(--topaz);letter-spacing:.05em}
+  .orig,.key{font-family:'Noto Serif KR',serif;font-weight:300;color:var(--bone);letter-spacing:.07em}
+  .narr{font-family:'Galmuri11',monospace;color:#cfcbc2;letter-spacing:.08em}
+  .tick{font-family:'Galmuri11',monospace;color:var(--amber);letter-spacing:.12em;text-align:left;left:120px;width:auto}
+  .tag{font-family:'Noto Serif KR',serif;font-weight:500;color:#f3ecdc;letter-spacing:.3em;text-align:left;width:auto}
+  .tag small{display:block;font-family:'Galmuri11',monospace;font-weight:400;font-size:.55em;color:var(--amber);letter-spacing:.25em;margin-top:10px}
+  .glyph{font-family:'Galmuri11',monospace;color:#d9d3c4;letter-spacing:.25em}
+
+  #depth{position:absolute;left:120px;top:150px;z-index:22;font-family:'Galmuri11',monospace;color:var(--amber);font-size:22px;letter-spacing:.2em;opacity:0}
+  #depth small{display:block;font-size:14px;color:#b38a3a;letter-spacing:.3em;margin-top:6px}
+
+  #loop{position:absolute;left:0;width:100%;top:190px;z-index:21;text-align:center;font-family:'Galmuri11',monospace;font-size:28px;letter-spacing:.06em;color:var(--bone);opacity:0;
+    text-shadow:0 0 16px rgba(0,0,0,.95)}
+  #loop span{opacity:0;display:inline-block}
+  #loop b{color:var(--amber);font-weight:400;padding:0 .55em}
+  #loopTag{position:absolute;right:120px;top:150px;z-index:21;font:14px 'Galmuri11',monospace;letter-spacing:.2em;color:#000;background:var(--amber);padding:4px 10px;opacity:0}
+
+  /* 주사위 연출(연출 이미지) */
+  #dice{position:absolute;left:50%;top:260px;width:1040px;margin-left:-520px;z-index:21;opacity:0;font-family:'Galmuri11',monospace;color:var(--bone)}
+  #dice .label{position:absolute;right:0;top:-40px;font-size:14px;letter-spacing:.2em;color:#000;background:var(--amber);padding:4px 10px}
+  #dice .panel{border:1px solid rgba(255,176,0,.55);background:rgba(8,8,9,.66);padding:34px 44px 30px;box-shadow:0 0 40px rgba(0,0,0,.6)}
+  #dice .row{display:flex;align-items:center;gap:18px;font-size:24px;letter-spacing:.06em;margin:6px 0 18px}
+  #dice .row .k{color:var(--amber);min-width:120px}
+  #dice .faces{display:flex;gap:26px;margin:10px 0 24px}
+  #dice .die{width:104px;height:104px;border:3px solid var(--amber);border-radius:14px;display:flex;align-items:center;justify-content:center;
+    font-size:58px;color:var(--amber);background:rgba(255,176,0,.06)}
+  #dice .die.miss{border-color:#5b5650;color:#6b665e;background:transparent}
+  #dice .res{font-size:26px;letter-spacing:.06em;display:flex;align-items:center;gap:18px}
+  #dice .res .k{color:var(--amber);min-width:120px}
+  #dice .hp{display:inline-block;width:300px;height:14px;border:1px solid #8a8378;position:relative}
+  #dice .hp i{position:absolute;left:0;top:0;bottom:0;background:#c8452e}
+
+  /* 타이틀·공개 정보 */
+  #title{position:absolute;inset:0;z-index:21;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+  #title h1{font-family:'Noto Serif KR',serif;font-weight:300;font-size:124px;letter-spacing:.42em;margin-right:-.42em;
+    background:linear-gradient(100deg,#7d786f 0%,#efe9dc 38%,#fff6dc 50%,#efe9dc 62%,#7d786f 100%);background-size:300% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 24px rgba(0,0,0,.9))}
+  #title .rule{width:0;height:1px;background:var(--amber);margin:34px 0 26px;box-shadow:0 0 12px var(--amber)}
+  #title .sub{font-family:'Galmuri11',monospace;font-size:20px;letter-spacing:.5em;color:var(--amber);opacity:0}
+  #caps{position:absolute;left:0;top:0;width:100%;height:100%;z-index:21;opacity:0}
+  #caps .lbl{position:absolute;left:120px;top:160px;font-family:'Galmuri11',monospace;font-size:18px;letter-spacing:.25em;color:var(--amber)}
+  #caps .lbl small{color:#b9a27a;letter-spacing:.15em;margin-left:16px}
+  #caps figure{position:absolute;top:230px;opacity:0}
+  #caps img{display:block;border:1px solid rgba(255,176,0,.35);filter:brightness(.92) contrast(1.05)}
+  #caps figcaption{font-family:'Galmuri11',monospace;font-size:17px;letter-spacing:.15em;color:#d8d2c4;margin-top:12px;text-shadow:0 0 10px #000}
+  #info{position:absolute;left:0;top:0;width:100%;height:100%;z-index:21;opacity:0}
+  #info .shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55),rgba(0,0,0,.2) 70%)}
+  #info .grid{position:absolute;left:260px;right:260px;top:300px;display:grid;grid-template-columns:300px 1fr;row-gap:30px;column-gap:56px}
+  #info .k{font-family:'Galmuri11',monospace;font-size:18px;letter-spacing:.25em;color:var(--amber);padding-top:8px;text-align:right}
+  #info .v{font-family:'Noto Serif KR',serif;font-weight:300;font-size:34px;color:var(--bone);letter-spacing:.03em;line-height:1.5}
+  #info .v em{font-style:normal;color:#f6efdd;font-weight:500}
+  #info .loopv{font-family:'Galmuri11',monospace;font-size:24px;letter-spacing:.06em}
+  #info .loopv b{color:var(--amber);font-weight:400;padding:0 .5em}
+  #info .row{opacity:0}
+  #info .logo{position:absolute;right:130px;top:160px;font-family:'Noto Serif KR',serif;font-weight:300;font-size:30px;letter-spacing:.42em;color:#c3bdb0}
+  #info .dev{position:absolute;left:0;width:100%;bottom:170px;text-align:center;font-family:'Galmuri11',monospace;font-size:22px;letter-spacing:.5em;color:var(--amber)}
+
+  #hud{position:fixed;right:18px;bottom:14px;z-index:100;font:12px/1.4 'Galmuri11',monospace;color:#6d6a63;letter-spacing:.12em;opacity:0;transition:opacity .6s;user-select:none}
+  body.show-cursor #hud{opacity:.9}
+  #hud b{color:var(--amber);font-weight:400}
+  #idx{position:fixed;left:18px;bottom:14px;z-index:100;font:12px 'Galmuri11',monospace;color:#5d5a54;letter-spacing:.2em}
+  #prog{position:fixed;left:0;bottom:0;height:2px;background:var(--amber-dim);z-index:100;width:0}
+  #start{position:fixed;inset:0;z-index:200;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;cursor:pointer}
+  #start .t{font-family:'Noto Serif KR',serif;font-weight:300;color:#cfcac0;font-size:22px;letter-spacing:.5em}
+  #start .k{font-family:'Galmuri11',monospace;color:#7a766d;font-size:13px;letter-spacing:.2em;line-height:2;text-align:center}
+  #start .k b{color:var(--amber);font-weight:400}
+  body.started #start{display:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="960" height="540"></canvas>
+  <div id="fallback"></div>
+  <div id="fade"></div>
+  <div class="layer" id="figs"></div>
+  <div class="layer" id="lines"></div>
+  <div id="depth"></div>
+  <div id="loopTag">연출 이미지 · 실제 게임 화면 아님</div>
+  <div id="loop"></div>
+  <div id="dice">
+    <div class="label">연출 이미지 · 실제 게임 화면 아님 · 규칙 단순화</div>
+    <div class="panel">
+      <div class="row"><span class="k">공격</span><span>오팔 → 갈고리 짐승 &nbsp;·&nbsp; 타수 4</span></div>
+      <div class="faces"><div class="die">·</div><div class="die">·</div><div class="die">·</div><div class="die">·</div></div>
+      <div class="row"><span class="k">판정</span><span>명중 5 − 민첩 3 = +2 → <span style="color:var(--amber)">3 이상</span>이면 명중</span></div>
+      <div class="row"><span class="k">피해</span><span>위력 5 − 견고함 3 = 2 &nbsp;×&nbsp; 명중 3</span></div>
+      <div class="res"><span class="k">체력</span><span id="hpTxt">8</span><span class="hp"><i id="hpBar" style="width:100%"></i></span></div>
+    </div>
+  </div>
+  <div id="title"><h1>LEFT BEHIND</h1><div class="rule"></div><div class="sub">개 발 중</div></div>
+  <div id="caps">
+    <div class="lbl">개발 중 화면<small>프로토타입 · 그래픽·UI 확정 아님</small></div>
+    <figure style="left:120px"><img src="images/ingame_explore.jpg" alt="" style="height:460px"><figcaption>탐사 — 층이 겹친 구역</figcaption></figure>
+    <figure style="left:850px"><img src="images/ingame_combat.jpg" alt="" style="height:460px"><figcaption>전투 — 칸 위의 4인 탐사대</figcaption></figure>
+    <figure style="left:850px;top:770px"><img src="images/ingame_dice.jpg" alt="" style="height:110px"><figcaption>주사위 굴림</figcaption></figure>
+  </div>
+  <div id="info">
+    <div class="shade"></div>
+    <div class="logo">LEFT BEHIND</div>
+    <div class="grid">
+      <div class="k row">장르</div><div class="v row"><em>소규모 분대 턴제 주사위 전술</em></div>
+      <div class="k row">플레이</div><div class="v row">싱글 플레이 중심 · <em>최대 4인 협동</em> 목표</div>
+      <div class="k row">원정</div><div class="v row loopv">탐사대 4인 구성<b>→</b>수송선 하강<b>→</b>탐사·전투<b>→</b>귀환·정비</div>
+      <div class="k row">탐사대</div><div class="v row">토파즈 · 오팔 · 네모필라 · 오이라</div>
+    </div>
+    <div class="dev row">개 발 중</div>
+  </div>
+  <div class="bar top"></div><div class="bar bot"></div>
+</div>
+<div id="idx"></div>
+<div id="hud"></div>
+<div id="prog"></div>
+<div id="start">
+  <div class="t">LEFT BEHIND · PV</div>
+  <div class="k">클릭하거나 <b>Space</b> — 자동 재생 시작<br><b>← →</b> 구간 넘기기 · <b>P</b> 자동/수동 전환 · <b>F</b> 전체 화면 · <b>Home</b> 처음부터</div>
+</div>
+
+<script>
+/* 검수용: 첫 줄부터 오류 수집 */
+window.__lbErrors=[];addEventListener('error',e=>window.__lbErrors.push(String(e.message)));
+(()=>{const ce=console.error.bind(console);console.error=(...a)=>{window.__lbErrors.push(a.join(' '));ce(...a)}})();
+</script>
+<script>
+/* ==========================================================================
+   LEFT BEHIND PV 애니매틱 002 — 한 번의 긴 후진
+   - 카메라 위치·방향은 "전체 경과 시간 T"의 순수 함수. 앞(+z)을 보며 뒤(−z)로 계속 물러난다.
+   - 배경: WebGL 레이마칭으로 끝없는 골짜기(양쪽 벽 구조물 층이 반복, 바닥 없음).
+   - 실루엣: 3D 좌표(x,y,z)에 선 평면. 셰이더와 같은 투영식으로 놓아 시차가 생긴다.
+   - 주소 옵션: ?scene=4&at=2.5&freeze=1 (구간 1~12, 구간 안 초, 정지) · ?T=33.2&freeze=1 (전체 초) · nohud=1 · hq=1
+   ========================================================================== */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).get('reduced')==='1';
+const Q = new URLSearchParams(location.search);
+const STORE = 'lb-pv-002-seg';
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const sat=x=>clamp(x,0,1);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t)};
+function env(t,t0,t1,fi=1,fo=1){ if(t<t0||t>t1) return 0; return Math.min(smooth(t0,t0+fi,t),1-smooth(t1-fo,t1,t)); }
+function rnd(s){const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+
+/* ---------- 구간(12) ---------- */
+const SEGS=[
+  {name:'훅',             t0:0,    d:9},
+  {name:'세계 · 골',       t0:9,    d:10},
+  {name:'세계 · 깊이',     t0:19,   d:11},
+  {name:'인물 · 토파즈',   t0:30,   d:6.5},
+  {name:'인물 · 오팔',     t0:36.5, d:6.5},
+  {name:'인물 · 네모필라', t0:43,   d:6.5},
+  {name:'인물 · 오이라',   t0:49.5, d:6.5},
+  {name:'플레이 · 원정',   t0:56,   d:12},
+  {name:'플레이 · 주사위', t0:68,   d:12},
+  {name:'핵심 문구',       t0:80,   d:9},
+  {name:'타이틀',          t0:89,   d:10},
+  {name:'공개 정보',       t0:99,   d:18},
+];
+const N=SEGS.length, TOTAL=SEGS[N-1].t0+SEGS[N-1].d;
+
+/* ---------- 글 (T = 전체 초) ----------
+   orig = 첫 독백 원문(사용자 결정) | mono = 토파즈 독백(AI 초안) | key = 핵심 문구(AI 초안)
+   narr = 나레이션(보이는 것만) | tick = 귀환 소식 | tag = 이름표 | glyph = 번역되지 않는 말 */
+const LINES=[
+  {k:'orig', t0:1.0, t1:8.6, y:430, s:46, text:'땅에서 피어난 두려움과 욕심은'},
+  {k:'orig', t0:3.2, t1:8.6, y:510, s:46, text:'지독하게 엉겨붙었다.'},
+  {k:'narr', t0:10.4,t1:17.6,y:850, s:30, text:'빛이 닿지 않는 깊이까지, 구조물의 층이 끝없이 이어진다.'},
+  {k:'mono', t0:13.4,t1:18.6,y:250, s:40, text:'아래로 갈수록, 돌아오는 길은 길어진다.'},
+  {k:'tick', t0:20.2,t1:27.0,y:250, s:20, text:'▸ 귀환 소식 — ○○ 원정단, 심도 14에서 귀환'},
+  {k:'tick', t0:21.6,t1:27.0,y:285, s:20, text:'▸ 귀환 소식 — △△ 원정단, 심도 12 · 연락 두절'},
+  {k:'tick', t0:23.0,t1:27.0,y:320, s:20, text:'▸ 의뢰 — 심도 12 · 정예 원정단 전용 [잠김]'},
+  {k:'mono', t0:24.4,t1:29.8,y:500, s:44, text:'이 깊이는, 우리를 기다려 주지 않는다.'},
+  {k:'tag',  t0:30.3,t1:36.0,y:690, s:40, x:150, text:'토파즈', sub:'원정단장'},
+  {k:'mono', t0:31.0,t1:36.2,y:860, s:36, text:'남의 짐을 지던 손으로, 이제 우리 짐을 진다.'},
+  {k:'tag',  t0:36.8,t1:42.5,y:690, s:40, x:1500, text:'오팔', sub:'공격 마법사'},
+  {k:'mono', t0:37.5,t1:42.7,y:860, s:36, text:'오팔은 괜찮다고 한다. 나는 그 말을 반만 믿는다.'},
+  {k:'tag',  t0:43.3,t1:49.0,y:690, s:40, x:150, text:'네모필라', sub:'은신 도적'},
+  {k:'mono', t0:44.0,t1:49.2,y:860, s:36, text:'네모필라는 다 해 놓는다. 아무도 모르게.'},
+  {k:'tag',  t0:49.8,t1:55.6,y:690, s:40, x:1440, text:'오이라', sub:'말이 통하지 않는 아이'},
+  {k:'glyph',t0:50.2,t1:53.6,y:560, s:34, text:'ㅇ ᐱ ◇ ⊓ · ɿ ᚱ'},
+  {k:'mono', t0:51.2,t1:55.8,y:860, s:36, text:'말은 아직 안 통한다. 그래도, 같이 간다.'},
+  {k:'mono', t0:57.2,t1:62.4,y:860, s:40, text:'넷이면 된다.'},
+  {k:'mono', t0:63.0,t1:67.8,y:860, s:40, text:'그리고, 내려간다.'},
+  {k:'mono', t0:75.0,t1:79.8,y:870, s:36, text:'주사위는 운이다. 어디에 서느냐는, 우리 몫이다.'},
+  {k:'key',  t0:80.8,t1:88.6,y:450, s:54, text:'내려간다.'},
+  {k:'key',  t0:83.4,t1:88.6,y:540, s:54, text:'그리고, 돌아온다.'},
+];
+const LOOP=[['탐사대 4인 구성',57.0],['수송선 하강',58.6],['구역 탐사·전투',60.2],['귀환·정비',61.8]];
+
+/* ---------- 카메라 경로 ----------
+   후진 속도 v(T)를 적분해 z를 얻는다. */
+const DT=0.02, ZT=[];
+(function(){ let z=0; for(let i=0;i<=Math.ceil(TOTAL/DT)+2;i++){ const T=i*DT; ZT.push(z);
+  const v = T<7?0 : T<13? lerp(0,4.2,smooth(7,13,T)) : T<30? lerp(4.2,6.2,smooth(13,30,T)) : T<78? 6.2 : T<92? lerp(6.2,0.9,smooth(78,92,T)) : 0.9;
+  z -= v*DT; } })();
+const zAt=T=>{const f=clamp(T,0,TOTAL)/DT,i=Math.floor(f),k=f-i;return lerp(ZT[i],ZT[Math.min(i+1,ZT.length-1)],k)};
+function camAt(T){
+  const x = lerp(15,1.2,smooth(7,24,T)) + Math.sin(T*.11)*.35*smooth(24,30,T)*(1-smooth(82,92,T));
+  const y = lerp(0,9,smooth(58,90,T)) - lerp(0,6,smooth(99,117,T));
+  const z = zAt(T);
+  const yaw = lerp(.62,0,smooth(6,24,T)) + Math.sin(T*.07)*.035*smooth(24,32,T)*(1-smooth(80,90,T));
+  const pitch = lerp(.08,-.03,smooth(6,22,T)) + lerp(0,-1.44,ease(sat((T-82)/12)));
+  return {p:[x,y,z], l:[yaw,pitch]};
+}
+/* 실루엣이 서는 다리: 해당 인물 구간이 시작된 직후 카메라가 지나가는 z.
+   그 전에는 카메라 뒤에 있어 안 보이고, 카메라가 지나치는 순간 화면 가장자리를 크게 스친 뒤 앞쪽으로 멀어진다. */
+const FIGS=[
+  {src:'images/topaz_back_pv.png', seg:3, dx: 0.45, h:1.62, ar:370/1000},
+  {src:'images/opal_back_pv.png',  seg:4, dx:-0.70, h:1.58, ar:426/1000},
+  {src:'images/nemo_back_pv.png',  seg:5, dx: 0.60, h:1.55, ar:354/1000},
+  {src:'images/oira_back_pv.png',  seg:6, dx:-0.65, h:1.42, ar:521/1000},
+];
+// 카메라가 지나가는 자리 기준으로 좌우에 살짝 비켜 세운다(화면 가장자리를 스치게)
+FIGS.forEach(F=>{const tp=SEGS[F.seg].t0+0.35; F.z=zAt(tp); F.x=camAt(tp).p[0]+F.dx; F.foot=-1.75;});
+
+/* ---------- 무대 맞춤 ---------- */
+const stage=document.getElementById('stage');
+function fit(){ const s=Math.min(innerWidth/1920,innerHeight/1080);
+  stage.style.left=(innerWidth/2)+'px';stage.style.top=(innerHeight/2)+'px';
+  stage.style.transformOrigin='50% 50%';stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
+addEventListener('resize',fit); fit();
+
+/* ---------- WebGL ---------- */
+const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const FS=`
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform vec3 uCam; uniform vec2 uLook;
+uniform float uFog, uLight, uExp, uReveal, uFlick;
+uniform vec4 uBz;      // 인물 다리 4개의 z
+uniform vec4 uShip;    // 수송선 위치 xyz, w=보임
+uniform vec4 uOther;   // 다른 원정단 불빛 xyz, w=세기
+#define W 24.0
+float sat(float x){return clamp(x,0.,1.);}
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float sdBox2(vec2 p,vec2 b){vec2 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,q.y),0.);}
+float matId;
+float wallW(float z,float side){ return W+floor(h21(vec2(floor(z/36.),side*3.1+7.))*3.)*3.; }
+float map(vec3 p){
+  matId=0.;
+  float ax=abs(p.x), side=sign(p.x)+2.;
+  float zc=floor(p.z/36.), yc=floor(p.y/15.);
+  float w=wallW(p.z,side);
+  float hy=h21(vec2(yc,zc*1.7+side));
+  float hz=h21(vec2(floor(p.z/12.),yc*.37+side));
+  float d=w-ax;
+  vec3 q=vec3(ax-w, mod(p.y,15.)-7.5, mod(p.z,12.)-6.);
+  float win=sdBox(q-vec3(-.1,-1.,0.),vec3(2.2+3.*hz,2.6+1.6*hy,3.4+1.2*hz));
+  if(hz<.18) win=1e3;
+  d=max(d,-win);
+  float lw=1.6+2.6*hy;
+  float ledge=sdBox2(vec2(ax-(w-lw), mod(p.y,15.)-13.6), vec2(lw,.42));
+  if(hy<.22) ledge=1e3;
+  float rib=sdBox2(vec2(ax-(w-1.3), mod(p.z,36.)-18.), vec2(1.5,1.8));
+  float rib2=sdBox2(vec2(ax-(w-.7), mod(p.z,12.)-6.), vec2(.7,.35));
+  float pipe=length(vec2(ax-(w-2.9-hy*1.5), mod(p.y,15.)-3.5))-.5;
+  if(hy>.62) pipe=1e3;
+  float r=min(min(d,ledge),min(min(rib,rib2),pipe));
+  if(r==pipe) matId=1.;
+  // 깊은 곳을 가로지르는 다리(드묾)
+  float by=mod(p.y,47.)-23.5, bid=floor(p.y/47.);
+  float bzc=floor(p.z/70.), hb=h21(vec2(bid*1.3,bzc+5.));
+  float br=sdBox(vec3(p.x, by, mod(p.z,70.)-35.+ (hb-.5)*30.), vec3(w+1.,.9,1.8));
+  if(hb>.42 || bid==0.) br=1e3;
+  // 인물이 선 좁은 다리 4개
+  float cb=1e3;
+  for(int i=0;i<4;i++){
+    float bz = i==0?uBz.x : i==1?uBz.y : i==2?uBz.z : uBz.w;
+    float bw=wallW(bz,side);
+    cb=min(cb,sdBox(vec3(p.x, p.y+2.2, p.z-bz),vec3(bw+1.,.45,.9)));
+    cb=min(cb,sdBox(vec3(mod(p.x,2.2)-1.1,p.y+.95,p.z-bz-.75),vec3(.05,.8,.05)));
+    cb=min(cb,sdBox(vec3(p.x,p.y+.2,p.z-bz-.75),vec3(bw,.04,.04)));
+  }
+  if(br<r){r=br;matId=0.;}
+  if(cb<r){r=cb;matId=0.;}
+  // 늘어진 케이블
+  float cab=length(vec2(mod(p.x+7.,19.)-9.5, mod(p.z,53.)-26.5))-.12;
+  if(h21(vec2(floor((p.x+7.)/19.),floor(p.z/53.)))<.7 || ax>w-1.) cab=1e3;
+  if(cab<r){r=cab;matId=1.;}
+  // 수송선
+  if(uShip.w>.5){
+    vec3 s=p-uShip.xyz;
+    float hull=sdBox(s,vec3(3.2,1.3,8.5))-.4;
+    hull=min(hull,sdBox(s-vec3(0.,1.4,-2.),vec3(1.6,.8,3.)));
+    hull=min(hull,sdBox(vec3(abs(s.x)-4.6,s.y+.2,s.z+3.),vec3(.9,.9,2.4)));
+    if(hull<r){r=hull;matId=2.;}
+  }
+  return r;
+}
+vec3 nrm(vec3 p){vec2 e=vec2(.02,-.02);return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx));}
+vec3 lampPos(vec3 p,out float on){
+  float side=sign(p.x)+2.; float w=wallW(p.z,side);
+  float yc=floor(p.y/15.), zc12=floor(p.z/12.);
+  float k=h21(vec2(yc*1.9+side,zc12*.71+3.));
+  on=step(.80,k);
+  float f=h21(vec2(floor(uTime*7.+k*40.),k*91.));
+  on*=mix(1.,step(.18,f)*.8+.2,uFlick*step(.95,k));
+  return vec3(sign(p.x)*(w-1.2),(yc+.5)*15.-2.,(zc12+.5)*12.);
+}
+vec3 fogCol(vec3 rd){
+  // 위 = 희뿌연 빛, 수평 = 중간 회색(구조물 윤곽이 읽히는 밝기), 아래 = 검은 깊이
+  float up=rd.y;
+  vec3 hi=vec3(.50,.53,.55), mid=vec3(.20,.215,.23), lo=vec3(.030,.034,.038);
+  vec3 c= up>0.? mix(mid,hi,pow(sat(up),.8)) : mix(mid,lo,pow(sat(-up*1.4),.6));
+  return c*uLight;
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*uRes)/uRes.y;
+  float yaw=uLook.x,pitch=uLook.y;
+  vec3 fw=normalize(vec3(cos(pitch)*sin(yaw),sin(pitch),cos(pitch)*cos(yaw)));
+  vec3 rt=normalize(cross(vec3(0.,1.,0.),fw)); vec3 up=cross(fw,rt);
+  vec3 rd=normalize(fw*1.35+uv.x*rt+uv.y*up);
+  vec3 ro=uCam;
+  float t=.05, d, glow=0., hit=0.; vec3 p;
+  for(int i=0;i<240;i++){
+    p=ro+rd*t; d=map(p);
+    float on; vec3 lp=lampPos(p,on); float dl=length(p-lp);
+    glow+=on*.05/(1.+dl*dl*.3)*min(d,3.);
+    if(d<.003*t){hit=1.;break;}
+    // 벽 근처는 칸마다 크기가 바뀌는 구조라 거리 추정이 틀어지기 쉽다 → 걸음을 짧게(물결 무늬 방지)
+    float cap = abs(p.x)>17. ? .6+t*.012 : 2.4+t*.04;
+    t+=min(d,cap)*.8;
+    if(t>520.) break;
+  }
+  vec3 fogC=fogCol(rd);
+  float shaft=pow(sat(1.-abs(rd.x+.12)*3.),5.)*sat(rd.y*.8+.4)*.22;
+  fogC+=vec3(.82,.84,.82)*shaft*uLight;
+  vec3 col=fogC;
+  if(hit>.5){
+    vec3 n=nrm(p);
+    vec3 base=vec3(.36,.37,.37);
+    float tex=h21(floor(p.xz*.55)+floor(p.y*.35)*7.)*.10+h21(floor(p.yz*.25))*.07;
+    base*=.82+tex;
+    if(matId>.5&&matId<1.5) base=vec3(.25,.24,.22);
+    if(matId>1.5) base=vec3(.09,.09,.10);
+    float sky=sat(n.y*.5+.5);
+    float dif=sat(dot(n,normalize(vec3(.25,1.,.15))))*.62+.20*sky+.08;
+    float on; vec3 lp=lampPos(p,on); vec3 L=lp-p; float dl=length(L);
+    float lamp=on*sat(dot(n,L/dl))*16./(1.+dl*dl*.5);
+    float ao=sat(map(p+n*.7)/.7)*.65+.35;
+    float rim=pow(1.-sat(dot(n,-rd)),3.)*sat(n.y*.6+.55)*.45;
+    col=base*(dif*uLight*.62+.02)*ao + base*vec3(1.,.62,.18)*lamp + rim*uLight*vec3(.55,.57,.58);
+    if(matId>1.5){
+      vec3 s=p-uShip.xyz;
+      float stripe=step(.8,fract(s.z*.45))*step(abs(s.y-.2),.25)*step(3.,abs(s.x));
+      col+=vec3(1.,.66,.25)*stripe*1.4;
+    }
+    float fogk=1.-exp(-t*uFog);
+    col=mix(col,fogC,fogk);
+  }
+  col+=vec3(1.,.6,.15)*glow*.9;
+  for(int k=0;k<3;k++){
+    vec3 P = k==0? uShip.xyz+vec3(4.6,-.6,-5.) : k==1? uShip.xyz+vec3(-4.6,-.6,-5.) : uOther.xyz;
+    float I = k<2? uShip.w*(.6+.4*step(.5,fract(uTime*.9))) : uOther.w;
+    vec3 v=P-ro; float tt=dot(v,rd);
+    if(tt>0. && (hit<.5 || tt<t+2.)){
+      float dd=length(v-rd*tt);
+      float sz=.012*tt+.25;
+      col+=vec3(1.,.62,.22)*I*(exp(-dd*dd/(sz*sz))*1.2+exp(-dd/(sz*5.))*.18)/(1.+tt*.004);
+    }
+  }
+  float dust=0.;
+  for(int L=0;L<3;L++){
+    float fl=float(L);
+    vec2 duv=uv*(6.+fl*5.)+vec2(uTime*.03*(1.+fl),uTime*(.05+.035*fl))-uCam.z*.012*(1.+fl);
+    vec2 cid=floor(duv); vec2 f=fract(duv)-.5;
+    float r=h21(cid+fl*13.);
+    vec2 o=vec2(h21(cid+.7),h21(cid+1.9))-.5;
+    dust+=smoothstep(.06-fl*.012,0.,length(f-o*.8))*step(.74,r)*(.5+.5*sin(uTime*1.3+r*30.));
+  }
+  col+=vec3(.75,.72,.66)*dust*.05*uLight;
+  col*=uExp*uReveal;
+  vec2 q=gl_FragCoord.xy/uRes;
+  col*=.55+.45*pow(16.*q.x*q.y*(1.-q.x)*(1.-q.y),.3);
+  col+=(h21(gl_FragCoord.xy+fract(uTime)*91.)-.5)*.03;
+  col=pow(max(col,0.),vec3(.85));
+  gl_FragColor=vec4(col,1.);
+}`;
+const cv=document.getElementById('gl');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
+let prog=null,U={};
+if(gl){
+  const sh=(type,src)=>{const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(s));return null}return s};
+  const v=sh(gl.VERTEX_SHADER,VS),f=sh(gl.FRAGMENT_SHADER,FS);
+  if(v&&f){ prog=gl.createProgram();gl.attachShader(prog,v);gl.attachShader(prog,f);gl.linkProgram(prog);
+    if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.error(gl.getProgramInfoLog(prog));prog=null} }
+  if(prog){
+    gl.useProgram(prog);
+    const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    ['uRes','uTime','uCam','uLook','uFog','uLight','uExp','uReveal','uFlick','uBz','uShip','uOther'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+  }
+}
+if(!prog){document.getElementById('fallback').style.display='block';cv.style.display='none';}
+const RS=Q.get('hq')?2/3:0.5;
+cv.width=Math.round(1920*RS); cv.height=Math.round(1080*RS);
+
+/* ---------- 요소 ---------- */
+const $lines=document.getElementById('lines'), $figs=document.getElementById('figs'), $fade=document.getElementById('fade');
+const lineEls=LINES.map(L=>{
+  const el=document.createElement('div'); el.className='line '+L.k;
+  el.style.top=L.y+'px'; el.style.fontSize=L.s+'px';
+  if(L.x!==undefined){ el.style.left=L.x+'px'; el.style.width='auto'; }
+  el.innerHTML='<span class="tx"></span>'+(L.sub?`<small>${L.sub}</small>`:'');
+  $lines.appendChild(el); return el;
+});
+const FIG_H=1000;
+const figEls=FIGS.map(F=>{const im=new Image();im.src=F.src;im.className='fig';im.alt='';
+  im.style.height=FIG_H+'px';im.style.width=Math.round(FIG_H*F.ar)+'px';im.style.opacity=0;$figs.appendChild(im);
+  im.onload=()=>{F.ar=im.naturalWidth/im.naturalHeight; im.style.width=Math.round(FIG_H*F.ar)+'px';};
+  return im;});
+const $loop=document.getElementById('loop'), $loopTag=document.getElementById('loopTag');
+$loop.innerHTML=LOOP.map((s,i)=>`<span>${i?'<b>→</b>':''}${s[0]}</span>`).join('');
+const loopSpans=[...$loop.querySelectorAll('span')];
+const $depth=document.getElementById('depth'), $dice=document.getElementById('dice'), $title=document.getElementById('title');
+const $caps=document.getElementById('caps'), $info=document.getElementById('info');
+const dieEls=[...$dice.querySelectorAll('.die')], diceRows=[...$dice.querySelectorAll('.row')];
+
+/* ---------- 투영 (셰이더와 같은 식) ---------- */
+function basis(l){const [yaw,pitch]=l;
+  const fw=[Math.cos(pitch)*Math.sin(yaw),Math.sin(pitch),Math.cos(pitch)*Math.cos(yaw)];
+  let rt=[fw[2],0,-fw[0]]; const rl=Math.hypot(rt[0],rt[2]); rt=[rt[0]/rl,0,rt[2]/rl];
+  const up=[fw[1]*rt[2]-fw[2]*rt[1], fw[2]*rt[0]-fw[0]*rt[2], fw[0]*rt[1]-fw[1]*rt[0]];
+  return {fw,rt,up};}
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+function project(P,cam,B){const r=[P[0]-cam[0],P[1]-cam[1],P[2]-cam[2]];
+  const zc=dot(r,B.fw); return {zc, x:960+dot(r,B.rt)/zc*1.35*1080, y:540-dot(r,B.up)/zc*1.35*1080};}
+
+/* ---------- 글 상태 ---------- */
+const GLYPHS='ㅇㅿᐱᐳ⊏⊓◇◦ɿ⌇⟟⊑⋔ᚱᛃ';
+function setLine(el,L,T){
+  const tx=el.querySelector('.tx');
+  const a=env(T,L.t0,L.t1,L.k==='tick'?.3:1.1,1.1); const k=T-L.t0;
+  let s=L.text, tf='', blur=0;
+  if(L.k==='tick'){ const n=Math.floor(sat(k/(s.length*.045))*s.length); s=s.slice(0,n)+(n<L.text.length||Math.floor(T*2.4)%2?'':'_'); }
+  if(L.k==='glyph'){ const f=Math.floor(T*(REDUCED?1:6)); s=s.split('').map((c,i)=>c===' '||c==='·'?c:(rnd(i*3.1+f)<.5?GLYPHS[Math.floor(rnd(i*5.7+f)*GLYPHS.length)]:c)).join(''); }
+  if(!REDUCED && (L.k==='orig'||L.k==='mono'||L.k==='narr'||L.k==='key')){ blur=(1-sat(k/1.5))*5; tf=`translateY(${(1-sat(k/2.2))*10}px)`; }
+  tx.textContent=s; el.style.opacity=a; el.style.transform=tf; el.style.filter=blur>.05&&a>0?`blur(${blur.toFixed(2)}px)`:'none';
+}
+
+/* ---------- 상태 ---------- */
+let T=0, auto=true, frozen=false, started=false, last=performance.now(), frozenFrames=0;
+window.__ready=false;
+const segAt=T=>{let i=0;for(let j=0;j<N;j++) if(T>=SEGS[j].t0-1e-6) i=j; return i;};
+let slowAcc=0,slowN=0;
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now;
+  if(!frozen&&started){ slowAcc+=dt;slowN++; if(slowN===30){ if(slowAcc/30>.05&&cv.width>480){cv.width=Math.round(cv.width*.75);cv.height=Math.round(cv.height*.75);} slowAcc=0;slowN=0; } }
+  if(started&&!frozen){
+    if(auto) T=Math.min(TOTAL,T+dt);
+    else { const s=SEGS[segAt(T)]; T=Math.min(s.t0+s.d-0.001,T+dt); }
+  }
+  if(frozen){ if(frozenFrames<4){render(T);frozenFrames++;}
+    if(frozenFrames>=4 && !window.__ready && figEls.every(im=>im.complete) && document.fonts.status==='loaded'){ render(T); window.__ready=true; } }
+  else render(T);
+  requestAnimationFrame(frame);
+}
+let lastSeg=-1;
+function render(Tq){
+  const si=segAt(Tq);
+  if(si!==lastSeg){ lastSeg=si; if(!frozen){ try{localStorage.setItem(STORE,String(si))}catch(e){} } }
+  // 움직임 줄이기: 카메라는 구간마다 한 자리(구간 중간)에 고정, 글만 시간대로 흐른다
+  const Tc = REDUCED? SEGS[si].t0+SEGS[si].d*.55 : Tq;
+  const c=camAt(Tc);
+  const reveal=REDUCED? (Tq>5.4?1:0) : smooth(5.4,9.6,Tc);
+  $fade.style.opacity = (1-smooth(5.0,8.0,Tq));
+  const shipOn = Tc>55&&Tc<70 ? 1:0;
+  const sk=sat((Tc-56)/12);
+  const shipP=[ -2+sk*3, lerp(22,-46,ease(sk)), zAt(Tc)+lerp(42,62,sk) ];
+  const ok=sat((Tc-19)/11);
+  const othP=[ 6, lerp(-8,-40,ok), zAt(Tc)+160 ];
+  const othI = env(Tc,19.5,30,1.5,2);
+  if(prog){
+    gl.viewport(0,0,cv.width,cv.height);
+    gl.uniform2f(U.uRes,cv.width,cv.height);
+    gl.uniform1f(U.uTime,Tc);
+    gl.uniform3f(U.uCam,...c.p); gl.uniform2f(U.uLook,...c.l);
+    gl.uniform1f(U.uFog, lerp(.0095,.0080,smooth(82,94,Tc)));
+    gl.uniform1f(U.uLight,1.0);
+    gl.uniform1f(U.uExp, 1.08 - .30*smooth(100,104,Tq) );
+    gl.uniform1f(U.uReveal,reveal);
+    gl.uniform1f(U.uFlick,REDUCED?0:1);
+    gl.uniform4f(U.uBz,FIGS[0].z,FIGS[1].z,FIGS[2].z,FIGS[3].z);
+    gl.uniform4f(U.uShip,...shipP,shipOn);
+    gl.uniform4f(U.uOther,...othP,othI);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  // 실루엣: 3D 투영. 가까울수록 크고 빠르게, 멀어지면 작아지며 안개 속으로
+  const B=basis(c.l);
+  FIGS.forEach((F,i)=>{
+    const im=figEls[i];
+    const sway=REDUCED?0:Math.sin(Tc*.9+i*1.7)*.03;
+    const foot=project([F.x+sway,F.foot,F.z],c.p,B), head=project([F.x+sway,F.foot+F.h,F.z],c.p,B);
+    if(foot.zc<.35){ im.style.opacity=0; return; }
+    const hp=foot.y-head.y; const sc=hp/FIG_H;
+    const fogA=Math.exp(-foot.zc*.026);
+    const near=sat((2.6-foot.zc)/2.2);           // 아주 가까우면 초점 밖(흐림)
+    const blur=near*7+sat((foot.zc-25)/60)*1.6;
+    // 넷 모두 같은 처리: 어둡게 누른 실루엣(오이라만 밝던 001 문제 수정). 멀어지면 안개색으로 밝아지며 사라진다
+    const far=sat(foot.zc/70);
+    im.style.filter=`brightness(${(.20+.30*far).toFixed(3)}) saturate(${(.35-.3*far).toFixed(2)}) contrast(${(1.15-.5*far).toFixed(2)}) blur(${blur.toFixed(2)}px)`;
+    im.style.opacity=(sat(1.25*Math.exp(-foot.zc*.012))*reveal).toFixed(3);
+    const wpx=FIG_H*F.ar;
+    im.style.transform=`translate(${(head.x-wpx*sc/2).toFixed(1)}px,${head.y.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+  });
+  LINES.forEach((L,i)=>setLine(lineEls[i],L,Tq));
+  // 심도 표시 (구간 2~3): 카메라가 물러나며 숫자가 커진다
+  if(Tq>10&&Tq<30){ const v=Math.round(lerp(1,14,smooth(11,29,Tq)));
+    $depth.innerHTML=`심도 ${String(v).padStart(2,'0')}<small>구역이 있는 깊이</small>`;
+    $depth.style.opacity=env(Tq,10.5,29.6,1,1)*.95; } else $depth.style.opacity=0;
+  // 원정 순환
+  $loop.style.opacity=env(Tq,56.6,67.6,.6,1); $loopTag.style.opacity=env(Tq,56.6,67.6,.6,1);
+  loopSpans.forEach((s,i)=>{s.style.opacity=smooth(LOOP[i][1],LOOP[i][1]+.6,Tq);});
+  // 주사위
+  $dice.style.opacity=env(Tq,68.6,79.4,.8,1);
+  dieEls.forEach((el,i)=>{ const tr=70.0+i*.35; const rolled=Tq>tr+1.0;
+    if(!rolled){ el.textContent=Tq<tr?'·':String(1+Math.floor(rnd(i*13+Math.floor(Tq*14))*6)); el.classList.remove('miss'); }
+    else { el.textContent=['6','3','5','1'][i]; el.classList.toggle('miss', Tq>72.6 && i===3); } });
+  diceRows[1].style.opacity=smooth(72.4,73,Tq);
+  diceRows[2].style.opacity=smooth(73.4,74,Tq);
+  const hp=8-Math.round(6*smooth(74.6,75.6,Tq));
+  document.getElementById('hpTxt').textContent=hp+' / 8'; document.getElementById('hpBar').style.width=(hp/8*100)+'%';
+  $dice.querySelector('.res').style.opacity=smooth(74,74.6,Tq);
+  // 타이틀: 끝없는 골을 내려다보는 화면 위
+  $title.style.opacity=smooth(89.6,91.8,Tq)*(1-smooth(98.2,99.2,Tq));
+  const h1=$title.querySelector('h1');
+  h1.style.backgroundPosition=`${lerp(120,-20,ease(sat((Tq-90)/5)))}% 0`;
+  h1.style.letterSpacing=lerp(.62,.42,ease(sat((Tq-89.5)/6)))+'em';
+  $title.querySelector('.rule').style.width=lerp(0,520,ease(sat((Tq-92)/2.5)))+'px';
+  $title.querySelector('.sub').style.opacity=smooth(94.5,96,Tq)*.85;
+  // 개발 중 화면 → 공개 정보
+  $caps.style.opacity=env(Tq,99.4,108.2,.8,.8);
+  [...$caps.querySelectorAll('figure')].forEach((f,i)=>{const k=smooth(99.8+i*.6,100.6+i*.6,Tq); f.style.opacity=k; f.style.transform=`translateY(${(1-k)*14}px)`;});
+  $info.style.opacity=Tq>107.6?1:0;
+  [...$info.querySelectorAll('.row')].forEach((r,i)=>{r.style.opacity=smooth(108+i*.45,109+i*.45,Tq);});
+  document.getElementById('idx').textContent=`${String(si+1).padStart(2,'0')} / ${N}  ${SEGS[si].name}  ·  ${Tq.toFixed(1)}s`;
+  document.getElementById('prog').style.width=(Tq/TOTAL*100)+'%';
+  document.getElementById('hud').innerHTML=`${auto?'<b>● 자동 재생</b>':'○ 수동(구간 끝에서 멈춤)'} · ← → 구간 · P 전환 · F 전체 화면`;
+}
+function go(i){ const j=clamp(i,0,N-1); T=SEGS[j].t0; }
+function start(){ if(started) return; started=true; document.body.classList.add('started'); }
+addEventListener('keydown',e=>{
+  if(!started&&(e.key===' '||e.key==='Enter')){start();e.preventDefault();return;}
+  if(e.key==='ArrowRight'||e.key==='PageDown'){start();go(segAt(T)+1);e.preventDefault();}
+  else if(e.key===' '){auto=true;e.preventDefault();}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){start();go(T-SEGS[segAt(T)].t0>1.5?segAt(T):segAt(T)-1);e.preventDefault();}
+  else if(e.key==='p'||e.key==='P'){auto=!auto;}
+  else if(e.key==='Home'){go(0);}
+  else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});}
+});
+document.getElementById('start').addEventListener('click',start);
+let idleT=null;
+addEventListener('mousemove',()=>{document.body.classList.add('show-cursor');clearTimeout(idleT);idleT=setTimeout(()=>document.body.classList.remove('show-cursor'),1800)});
+
+/* ---------- 시작 위치 ---------- */
+const qs=parseInt(Q.get('scene')||'0',10);
+if(Q.get('T')!==null || (qs>=1&&qs<=N)){
+  T = Q.get('T')!==null ? parseFloat(Q.get('T')) : SEGS[qs-1].t0+parseFloat(Q.get('at')||'0');
+  frozen=Q.get('freeze')==='1'; started=true; document.body.classList.add('started'); if(frozen) auto=false;
+}else{
+  let saved=0; try{saved=parseInt(localStorage.getItem(STORE)||'0',10)}catch(e){}
+  if(saved>0&&saved<N) T=SEGS[saved].t0;
+}
+if(Q.get('nohud')==='1'){['idx','hud','prog'].forEach(id=>document.getElementById(id).style.display='none')}
+window.__lb={SEGS,TOTAL,camAt,FIGS,zAt};
+requestAnimationFrame(t=>{last=t;frame(t)});
+/* 정지 촬영: 백그라운드 탭에서는 rAF가 멈출 수 있어 타이머로 준비 신호를 낸다 */
+if(frozen){ const iv=setInterval(()=>{ if(figEls.every(im=>im.complete) && document.fonts.status==='loaded'){ render(T); render(T); window.__ready=true; clearInterval(iv);} },150); }
+</script>
+</body>
+</html>
