@@ -1,0 +1,50 @@
+{
+  "topaz_back": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\ConceptDrafts\\Topaz\\Concept\\topaz_turnaround.png",
+    "view_index": 2,
+    "size": [
+      314,
+      1000
+    ]
+  },
+  "opal_back": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\ConceptDrafts\\Opal\\Concept\\opal_turnaround.png",
+    "view_index": 2,
+    "size": [
+      426,
+      1000
+    ]
+  },
+  "nemo_back": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\ConceptDrafts\\Nemophila\\Concept\\nemophila_turnaround_v2.png",
+    "view_index": 2,
+    "size": [
+      354,
+      1000
+    ]
+  },
+  "oira_back": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\Concept\\Oira\\oira_turnaround_v2.png",
+    "view_index": 2,
+    "size": [
+      521,
+      1000
+    ]
+  },
+  "oira_front": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\Concept\\Oira\\oira_turnaround_v2.png",
+    "view_index": 0,
+    "size": [
+      562,
+      1000
+    ]
+  },
+  "rescue_m": {
+    "source": "D:\\_WORK\\DEV\\LeftBehind\\SourceArt\\Concept\\RescueCorps\\rescuecorps_uniform_M.png",
+    "view_index": null,
+    "size": [
+      554,
+      1000
+    ]
+  }
+}
