@@ -1,0 +1,162 @@
+{
+ "topaz_q34": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\topaz_q34.png",
+  "size": [
+   319,
+   1000
+  ],
+  "light": "right",
+  "rim_rgb": [
+   255,
+   196,
+   110
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "topaz_front": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\topaz_front.png",
+  "size": [
+   356,
+   1000
+  ],
+  "light": "left",
+  "rim_rgb": [
+   255,
+   196,
+   110
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "opal_front": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\opal_front.png",
+  "size": [
+   451,
+   1000
+  ],
+  "light": "left",
+  "rim_rgb": [
+   190,
+   226,
+   255
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "opal_q34": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\opal_q34.png",
+  "size": [
+   394,
+   1000
+  ],
+  "light": "right",
+  "rim_rgb": [
+   190,
+   226,
+   255
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "nemo_q34": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\nemo_q34.png",
+  "size": [
+   365,
+   1000
+  ],
+  "light": "right",
+  "rim_rgb": [
+   214,
+   236,
+   255
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "nemo_front": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\nemo_front.png",
+  "size": [
+   372,
+   1000
+  ],
+  "light": "left",
+  "rim_rgb": [
+   214,
+   236,
+   255
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "oira_front_pv": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\oira_front_pv.png",
+  "size": [
+   561,
+   1000
+  ],
+  "light": "left",
+  "rim_rgb": [
+   255,
+   214,
+   150
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "oira_q34": {
+  "source": "C:\\Users\\PC\\OneDrive - SHIFTUP Co.,Ltd\\1_FamilyRoom\\JSH\\DEV\\LeftBehind\\presentation\\trailer_deck\\002_PV\\images\\oira_q34.png",
+  "size": [
+   567,
+   1000
+  ],
+  "light": "right",
+  "rim_rgb": [
+   255,
+   214,
+   150
+  ],
+  "note": "002 컷아웃(확정 턴어라운드에서 자름) 정리·색 보정. 새로 그린 부분 없음"
+ },
+ "dev_combat.jpg": {
+  "source": "C:\\Users\\PC\\Documents\\Hermes_Artifacts\\UIPreviews\\LeftBehind\\port_2026-10-19\\13_full_screen.png",
+  "size": [
+   1600,
+   930
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ },
+ "dev_defense.jpg": {
+  "source": "C:\\Users\\PC\\Documents\\Hermes_Artifacts\\UIPreviews\\LeftBehind\\port_2026-10-19\\24_defense_roll.png",
+  "size": [
+   1600,
+   1152
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ },
+ "dev_village.jpg": {
+  "source": "D:\\_WORK\\DEV\\LeftBehind\\Saved\\Screenshots\\village_v3.png",
+  "size": [
+   1600,
+   900
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ },
+ "dev_dialogue_editor.jpg": {
+  "source": "D:\\_WORK\\DEV\\LeftBehind\\Saved\\Screenshots\\dialogue_editor_reroute.png",
+  "size": [
+   1600,
+   866
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ },
+ "dev_inventory.jpg": {
+  "source": "C:\\Users\\PC\\Documents\\Hermes_Artifacts\\UIPreviews\\LeftBehind\\equipment_2026-10-21\\01_inventory_equipment.png",
+  "size": [
+   1600,
+   930
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ },
+ "dev_explore.jpg": {
+  "source": "C:\\Users\\PC\\Documents\\Hermes_Artifacts\\UIPreviews\\LeftBehind\\resolvefx_check_2026-10-22\\t0180_0.png",
+  "size": [
+   1600,
+   930
+  ],
+  "note": "기존 개발 캡처 사본(01_dev 보고서 5장 목록)"
+ }
+}
