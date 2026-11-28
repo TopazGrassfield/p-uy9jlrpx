@@ -625,7 +625,7 @@ function audioInit(){
   const w=loop(AU.white),wbp=C.createBiquadFilter();wbp.type='bandpass';wbp.frequency.value=480;wbp.Q.value=.8;
   const wg=C.createGain();wg.gain.value=0;w.connect(wbp);wbp.connect(wg);wg.connect(master);
   const l1=C.createOscillator();l1.frequency.value=.07;const l1g=C.createGain();l1g.gain.value=260;l1.connect(l1g);l1g.connect(wbp.frequency);l1.start();
-  const gust=C.createOscillator();gust.frequency.value=.11;const gg=C.createGain();gg.gain.value=.10;gust.connect(gg);gg.connect(wg.gain);gust.start();
+  const gust=C.createOscillator();gust.frequency.value=.11;const gg=C.createGain();gg.gain.value=.10*AMB; // AMB=0이면 바람 흔들림도 0 (이전엔 AMB=0이어도 바람이 새어 나옴)gust.connect(gg);gg.connect(wg.gain);gust.start();
   const wh=C.createBiquadFilter();wh.type='bandpass';wh.frequency.value=1500;wh.Q.value=16;const whg=C.createGain();whg.gain.value=0;
   w.connect(wh);wh.connect(whg);whg.connect(master);
   const l2=C.createOscillator();l2.frequency.value=.045;const l2g=C.createGain();l2g.gain.value=320;l2.connect(l2g);l2g.connect(wh.frequency);l2.start();
