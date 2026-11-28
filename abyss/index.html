@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LEFT BEHIND · 소개 011 — 끝없는 공동으로</title>
+<title>LEFT BEHIND · 소개 012 — 끝없는 공동으로</title>
 <style>
 /* 글꼴: Noto Sans/Serif KR (SIL OFL 1.1, fonts\ 에 동봉). 숫자는 설치된 Bahnschrift가 있으면 쓰고(동봉 안 함) 없으면 Noto Sans. */
 @font-face{font-family:'LB Sans';src:local('Noto Sans KR'),url('fonts/NotoSansKR-VF.ttf') format('truetype');font-weight:100 900}
@@ -292,6 +292,26 @@ body.s0 #keys,body.s0 #depth .hd,body.s0 #depth .scale em{text-shadow:none}
 .dev3{grid-template-columns:1.3fr 1fr 1fr}
 .dev3 .lab{font-size:16px}
 .dev3 .lines li{font-size:25px}
+/* ===== 012 추가: 7-2 태그 예시 ===== */
+.tx{display:grid;grid-template-columns:300px 1fr 1fr;grid-template-rows:auto auto;align-content:start;column-gap:56px;row-gap:40px;margin-top:10px}
+.tx-who{grid-row:1/3;align-self:start}
+.tx-who img{width:300px;max-height:760px;object-fit:contain;height:auto;display:block;filter:drop-shadow(0 12px 30px rgba(0,0,0,.55))}
+.tx .lab{display:block;font:600 22px var(--sans);letter-spacing:.1em;color:rgba(255,214,160,.85);margin-bottom:16px}
+.tx .tr{display:flex;flex-wrap:wrap;align-items:center;gap:9px 8px;margin-bottom:15px}
+.tx .tr em{flex:0 0 150px;font:400 22px var(--sans);font-style:normal;color:rgba(232,238,236,.62)}
+.tx .tr p{font:300 24px var(--sans);color:#f4f1ea}
+.c{display:inline-block;font:400 22px/1 var(--sans);color:#f6f3ec;padding:8px 15px 9px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);white-space:nowrap}
+.c1{border-color:rgba(255,196,150,.5);background:rgba(255,196,150,.1)}
+.c2{border-color:rgba(236,170,220,.5);background:rgba(236,170,220,.1)}
+.c3{border-color:rgba(160,230,210,.5);background:rgba(160,230,210,.1)}
+.c4{border-color:rgba(240,226,150,.5);background:rgba(240,226,150,.1)}
+.c5{border-color:rgba(170,200,255,.5);background:rgba(170,200,255,.1)}
+.c6{border-color:rgba(255,176,90,.55);background:rgba(255,176,90,.12)}
+.c7{border-color:rgba(200,210,220,.5);background:rgba(200,210,220,.1)}
+.tx-mesh{grid-column:2/4}
+.tx-mesh p{font:300 27px var(--serif);color:#f4f1ea;margin-bottom:12px}
+.tx-mesh b{font-weight:400;color:#ffd9a6}
 </style>
 </head>
 <body class="s0">
@@ -350,6 +370,7 @@ const SL=[
  {ko:'원정의 흐름',en:'',pl:'',img:'b4_outpost',ai:1,fog:.3,warm:1,haze:0,ex:1,frost:0,fc:[.42,.58,.6],pc:[1,.86,.6],pa:.25,wind:.06,rise:.15,zf:[.6,.4],zo:.1},
  {ko:'전투',en:'',pl:'',img:'a5_arena',ai:1,fog:.3,warm:1.2,haze:0,ex:1,frost:0,fc:[.07,.15,.17],pc:[.72,.96,.9],pa:.25,wind:.04,rise:.08,zf:[.5,.4],zo:.1},
  {ko:'태그 시스템',en:'',pl:'',img:'a6_glow',ai:1,fog:.3,warm:.9,haze:0,ex:1,frost:0,fc:[.03,.17,.16],pc:[.55,1,.86],pa:.55,wind:.03,rise:.45,zf:[.5,.4],zo:.1},
+ {ko:'예시 — 인물과 장비의 태그',en:'',pl:'',img:'a6_glow',ai:1,fog:.3,warm:.9,haze:0,ex:.5,frost:0,fc:[.02,.1,.1],pc:[.55,1,.86],pa:.3,wind:.03,rise:.45,zf:[.5,.4],zo:.04},
  {ko:'개발 현황',en:'',pl:'',img:'a7_camp',ai:1,fog:.35,warm:.9,haze:0,ex:1,frost:0,fc:[.03,.05,.08],pc:[.8,.86,.95],pa:.18,wind:.02,rise:-.03,zf:[.5,.5],zo:.1},
  {ko:'',en:'',pl:'',img:'a8_up',ai:1,fog:.3,warm:.4,haze:0,ex:1,frost:0,fc:[.04,.07,.1],pc:[1,.97,.9],pa:.35,wind:.02,rise:-.25,zf:[.5,.75],zo:.1,pan:[-1,1,0]},
 ];
@@ -541,26 +562,45 @@ const BODY={
  <div class="demo it"><video src="images/dice_battle.mp4" autoplay muted loop playsinline></video>
   <div class="qr"><img src="images/qr_dice.png" alt="QR"><span>직접 해 보기</span></div></div>`,
 6:`<ul class="lines it big"><li>모든 것은 <span class="k">태그</span>로 설명된다.</li>
- <li>캐릭터도, 몬스터도, 장비도, 지형도.</li>
- <li>태그가 맞물리면 새로운 기술이 열린다.</li></ul>
- <div class="ex it">예) <span class="tag">빛 굴절</span> + <span class="tag">고화력</span> → <span class="tag hot">집속 광선</span></div>`,
-7:`<div class="dev3"><div class="it"><span class="lab">무엇을 만들었나</span>
+ <li>직업도, 레벨도 없다. 몸과 장비, 준비한 술식의 태그 조합이 곧 그 캐릭터다.</li>
+ <li>태그는 붙이고, 떼고, 바꿀 수 있다.</li></ul>`,
+7:`<div class="tx">
+ <div class="tx-who it"><img src="images/topaz_q34_key.png" alt="TOPAZ"></div>
+ <div class="tx-col it"><span class="lab">인물 · TOPAZ</span>
+  <div class="tr"><em>고유</em><span class="c c1">인류</span><span class="c c1">티플링</span><span class="c c1">뿔</span><span class="c c1">꼬리</span></div>
+  <div class="tr"><em>종족 선택</em><span class="c c2">침해자</span><span class="c c2">권한 감지</span></div>
+  <div class="tr"><em>신체 각인</em><span class="c c3">마법 감응</span><span class="c c3">빠른 반응</span><span class="c c3">열기 분산</span></div>
+  <div class="tr"><em>능력</em><span class="c c4">주문학</span><span class="c c4">스태프 숙련</span></div>
+  <div class="tr"><em>준비 (3칸)</em><span class="c c5">마나 침해</span><span class="c c5">강화 술식</span><span class="c c5">보호 술식</span></div></div>
+ <div class="tx-col it"><span class="lab">주무기 · G40CQCS</span>
+  <div class="tr"><em>기본 능력</em><p>사거리 14m · 타수 2 · 위력 5 · 관통 1</p></div>
+  <div class="tr"><em>고유</em><span class="c c6">주무기</span><span class="c c6">스태프</span><span class="c c6">칼날</span><span class="c c6">마법</span><span class="c c6">질량</span></div>
+  <div class="tr"><em>붙이는 칸 (1)</em><p>예: <span class="c c6">난사</span> → 타수 3</p></div>
+  <span class="lab" style="margin-top:34px">방어구 · 원정 경갑</span>
+  <div class="tr"><em>부위 칸</em><p>몸통 1 · 장갑 1 · 발 1</p></div>
+  <div class="tr"><em>부속 끼우기</em><p>예: <span class="c c7">보강</span> → 방어 수 +1</p></div></div>
+ <div class="tx-mesh it"><span class="lab">태그가 맞물리면</span>
+  <p><span class="c c0">빛 굴절</span> + <span class="c c0">고화력</span> → <b>집속 광선</b></p>
+  <p><span class="c c6">마법</span> 무기를 든다 → <b>마법 스킬을 쓸 수 있다</b></p>
+  <p><span class="c c6">질량</span> → <b>적의 보호막을 뚫기 쉬워진다</b></p></div>
+</div>`,
+8:`<div class="dev3"><div class="it"><span class="lab">무엇을 만들었나</span>
   <ul class="lines"><li>전초기지 → 하강 → 탐사·전투 → 귀환, 원정 한 바퀴</li><li>3D 물리 주사위 전투</li><li>대화·퀘스트·지도·태그 편집기</li><li>자동 테스트 168개</li></ul></div>
  <div class="it"><span class="lab">지금 하고 있는 것</span><ul class="lines"><li>모바일 주사위 → 전투 데모 테스트</li></ul></div>
- <div class="it"><span class="lab">올해 목표</span><ul class="lines"><li>프롤로그에서 사용되는 시스템 구현</li></ul></div></div>`,
-8:``,
+ <div class="it"><span class="lab">올해 목표</span><ul class="lines"><li>프롤로그에서 사용되는 시스템 구현</li><li>맵은 맵 제작 툴로 빠르게 양산할 계획</li></ul></div></div>`,
+9:``,
 };
 const FOOT={};
 /* 글 자리 [left, top, width, height] */
-const BOX={1:[110,190,1100,460],2:[110,170,1120,560],3:[760,80,900,220],4:[110,180,1100,560],5:[110,150,1700,800],6:[110,170,1000,640],
- 7:[110,150,1640,700],8:[0,0,10,10]};
+const BOX={1:[110,190,1100,460],2:[110,170,1120,560],3:[760,80,900,220],4:[110,180,1100,560],5:[110,150,1700,800],6:[110,170,1100,560],
+ 7:[90,130,1740,800],8:[110,150,1640,700],9:[0,0,10,10]};
 const $panels=$('#panels'),PN=[null];
 for(let k=1;k<NS;k++){const el=document.createElement('section');el.className='con k'+k;const b=BOX[k];
   Object.assign(el.style,{left:b[0]+'px',top:b[1]+'px',width:b[2]+'px',height:b[3]+'px'});
   el.innerHTML=`<div class="glass"></div><div class="scan"></div><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
    <div class="tab"><span class="led"></span><span class="no">${DEPTH_TXT(k)}</span><h2>${SL[k].ko}</h2><span class="en">${SL[k].en}</span></div>
-   <div class="body">${BODY[k]}</div><div class="foot"><span>LB-INTRO 011</span><span>// 심도 ${DEPTH_TXT(k)} · ${SL[k].pl}</span><span class="sp"></span><span>${FOOT[k]}</span></div>`;
-  if(k===8){el.style.display='none';}if(k===3){el.querySelector('.body').style.display='none';}
+   <div class="body">${BODY[k]}</div><div class="foot"><span>LB-INTRO 012</span><span>// 심도 ${DEPTH_TXT(k)} · ${SL[k].pl}</span><span class="sp"></span><span>${FOOT[k]}</span></div>`;
+  if(k===9){el.style.display='none';}if(k===3){el.querySelector('.body').style.display='none';}
   $panels.appendChild(el);el._its=[...el.querySelectorAll('.it')];el._tab=el.querySelector('.tab');el._shots=[...el.querySelectorAll('.shot')];PN.push(el);}
 /* 5장 링 입력: 도착했을 때만 불러온다 */
 /* 5장: 주사위 전투 시안 v5.1 녹화 영상(무음 반복). 정지 촬영 때는 결과 장면에 멈춤 */
@@ -587,7 +627,7 @@ CRY.forEach(c=>{const e=document.createElement('div');e.className='cry';e.innerH
 
 /* ---------- 심도 게이지 ---------- */
 const $big=$('#depth .big'),$pl=$('#depth .pl'),$sc=$('#depth .scale');
-for(let i=0;i<=9;i++){const y=i/9*330;$sc.insertAdjacentHTML('beforeend',`<i style="top:${y}px;width:${i%3?10:20}px"></i><em style="top:${y}px">${i}</em>`);}
+for(let i=0;i<=10;i++){const y=i/10*330;$sc.insertAdjacentHTML('beforeend',`<i style="top:${y}px;width:${i%3?10:20}px"></i><em style="top:${y}px">${i}</em>`);}
 $sc.insertAdjacentHTML('beforeend','<div class="mark"></div>');const $mark=$sc.querySelector('.mark');
 
 /* ---------- 발표자 노트 ---------- */
@@ -598,9 +638,10 @@ const NOTES={
 3:['글: 10_글초안.md 4장(제목만). 그림: AI b3_discovery — 확정 컨셉 4인을 참고 이미지로 넣은 AI 그림.'],
 4:['글: 10_글초안.md 5장(확정). 그림: AI b4_outpost.'],
 5:['글: 10_글초안.md 6장(확정). 영상: dice_battle_v5_4.html 한 턴 녹화(무음). QR: https://topazgrassfield.github.io/p-uy9jlrpx/dice/'],
-6:['글: 10_글초안.md 7장(확정). 그림: AI a6_glow.'],
-7:['글: 10_글초안.md 8장(확정). 그림: AI a7_camp.'],
-8:['마무리: 1장 제목 반복. 그림: AI a8_up.'],
+6:['글: 10_태그장_초안.md 7-1(확정). 그림: AI a6_glow.'],
+7:['글: 10_태그장_초안.md 7-2(확정). 그림: 확정 컨셉 컷아웃 topaz_q34_key + AI a6_glow(어둡게). 무기 그림은 확정본이 없어 글만.'],
+8:['글: 10_글초안.md 8장(확정) + 올해 목표 한 줄(맵 제작 툴, 근거 map-system.md). 그림: AI a7_camp.'],
+9:['마무리: 1장 제목 반복. 그림: AI a8_up.'],
 };
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function renderNotes(k){$('#notes').innerHTML=`<h4>발표자 노트 · ${DEPTH_TXT(k)} ${SL[k].ko}</h4><ul>${NOTES[k].map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`;}
@@ -744,7 +785,7 @@ stage.addEventListener('pointermove',e=>{mouse=toUV(e);window.__mvCount++;if(cur
 stage.addEventListener('click',e=>{
   if(e.target.closest('.ring,.cry,#notes'))return;
   audioInit();updSnd();
-  if(cur===8&&!tr)return;            // 8장 다음(덤)은 키로만
+  if(cur===9&&!tr)return;            // 8장 다음(덤)은 키로만
   // 010: 3장 클릭 초점 없음
   next();});
 
@@ -789,7 +830,7 @@ function frame(){
       if(k===7&&!tr)el.querySelectorAll('[data-n]').forEach(b=>{b.textContent=Math.round(+b.dataset.n*(REDUCED?1:eout((ta-.4)/1.2)));});
     }}
   // 8장 마무리 타이틀: 고개를 든 뒤
-  $('#endT').style.opacity=(!tr&&cur===8)?(REDUCED?1:smooth(4.4,5.6,ta)):0;
+  $('#endT').style.opacity=(!tr&&cur===9)?(REDUCED?1:smooth(4.4,5.6,ta)):0;
   // 6장 결정 표시
   const c6=!tr&&cur===6;CRY.forEach(c=>{c.el.classList.toggle('on',c6&&ta>.8);if(TX[SL[6].img]){const X=fitX(6,0,0);
     const sx=(c.x-.5-X[2])/X[0]+.5,sy=(c.y-.5-X[3])/X[1]+.5;c.el.style.left=(sx*1920)+'px';c.el.style.top=((1-sy)*1080)+'px';}
@@ -802,7 +843,7 @@ function frame(){
   // --- 심도 게이지 ---
   const dv=tr?lerp(tr.from,tr.to,u):cur;const di=Math.floor(dv+1e-4),df=Math.round((dv-di)*100);
   $big.innerHTML=`${DEPTH_TXT(di)}<small>.${String(Math.min(df,99)).padStart(2,'0')}</small>`;
-  $pl.textContent=SL[tr?(u<.5?kA:kB):cur].pl;$mark.style.top=(dv/9*330)+'px';
+  $pl.textContent=SL[tr?(u<.5?kA:kB):cur].pl;$mark.style.top=(dv/10*330)+'px';
   $('#aimark').style.opacity=(SL[tr?(u<.5?kA:kB):cur].ai&&brA<.99)?1:0;
   ambientTick(now);
   // --- WebGL ---
