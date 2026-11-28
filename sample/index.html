@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>LEFT BEHIND — 5초 PV 샘플 006</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  #stage{position:absolute;left:50%;top:50%;width:min(100vw,177.78vh);height:min(56.25vw,100vh);transform:translate(-50%,-50%)}
+  canvas{width:100%;height:100%;display:block}
+  #title{position:absolute;right:9%;bottom:16.5%;text-align:right;color:#ece6da;opacity:0;
+    font:400 2.05vh/1 "Cormorant Garamond","Georgia","Times New Roman",serif;letter-spacing:.62em;text-indent:.62em;
+    text-shadow:0 0 1.2vh rgba(0,0,0,.35);pointer-events:none}
+  #fps{position:fixed;right:10px;bottom:8px;color:#9fd;font:12px monospace;display:none}
+  #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ccc;font:16px sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="title">LEFT BEHIND</div><div id="msg">WebGL2를 켤 수 없습니다. Chrome/Edge의 하드웨어 가속을 켜 주세요.</div></div>
+<div id="fps"></div>
+<script src="images/figures.js"></script>
+<script>
+/* LEFT BEHIND 5초 PV 샘플 006
+   - 그림은 정지: 골짜기 4층(먼 거대 구조물 / 중간 벽 / 가까운 벽·다리 / 발밑 난간)은 시작할 때 한 번만 그려서(굽기) 텍스처로 고정.
+     인물 4명 = 003 컷아웃(images/figures.js). 움직이는 것은 효과(안개·연기·입자·빛줄기)와 층마다 다른 아주 느린 시차뿐.
+   - 주소 옵션: ?hq=1 고품질 · ?fps=1 프레임 표시 · ?at=초&freeze=1 정지 촬영 · ?notitle=1
+   - 이 파일은 네트워크를 쓰지 않는다. */
+const Q = new URLSearchParams(location.search);
+const HQ = Q.get('hq') === '1', FREEZE = Q.get('freeze') === '1', SHOWFPS = Q.get('fps') === '1';
+const AT = Q.has('at') ? parseFloat(Q.get('at')) : null;
+const DUR = 5.5;               // 한 바퀴 길이(초). 끝에서 처음으로 자동 반복
+window.__lbErrors = [];
+addEventListener('error', e => __lbErrors.push(String(e.message)));
+
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+if (!gl) { document.getElementById('msg').style.display = 'flex'; throw new Error('no webgl2'); }
+
+/* ---------------- 공통 GLSL ---------------- */
+const NOISE = `
+float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.7); a*=.5; } return s; }
+float fbm3(vec2 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.7); a*=.5; } return s; }
+// 컬 노이즈: 잡음 높이장의 기울기를 90도 돌린 흐름 → 소용돌이치며 흐르되 뭉치거나 사라지지 않는다
+vec2 curl(vec2 p){ float e=.05; float a=fbm3(p+vec2(0,e)), b=fbm3(p-vec2(0,e)), c=fbm3(p+vec2(e,0)), d=fbm3(p-vec2(e,0));
+  return vec2(a-b, -(c-d))/(2.*e); }
+`;
+const VS_FULL = `#version 300 es
+in vec2 a; out vec2 uv; void main(){ uv=a*.5+.5; gl_Position=vec4(a,0,1); }`;
+
+/* ---------------- 1) 굽기: 정지 그림 4층 ---------------- */
+// 좌표: p = (u*aspect, v), v는 아래 0 → 위 1. 각 층은 색 + 알파(모양)로 굽는다. 안개는 굽지 않고 매 프레임 따로 얹는다.
+const FS_BAKE = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform int L; const float A=1.7778;
+${NOISE}
+float jag(float x, float s){ return fbm(vec2(x*s, 3.7))-.5; }
+void main(){
+  vec2 p=vec2(uv.x*A, uv.y);
+  vec3 c=vec3(0); float a=0.;
+  if(L==0){
+    // 하늘·가장 먼 안개 벽 + 아득한 거대 기둥들
+    c=mix(vec3(.80,.79,.75), vec3(.60,.61,.62), smoothstep(.35,1.,uv.y));
+    c=mix(c, vec3(.86,.83,.77), smoothstep(.55,0.,abs(uv.y-.36))*.5);
+    for(int k=0;k<2;k++){
+      float sc=k==0?7.:4.5; float cx=p.x*sc+float(k)*3.1; float id=floor(cx), f=fract(cx);
+      float w=.12+.28*h1(vec2(id,float(k))); float ce=.3+.4*h1(vec2(id,9.+float(k)));
+      float m=step(abs(f-ce), w*.5+.02*jag(uv.y,40.));
+      m*=step(h1(vec2(id,4.+float(k))),.75);
+      float beam=step(abs(fract(uv.y*(3.+float(k)*2.)+h1(vec2(id,2.)))-.5),.012);
+      float tone=k==0?.70:.62;
+      c=mix(c, vec3(tone,tone*.995,tone*.98)+.03*fbm(p*40.), m*(k==0?.55:.75));
+    }
+    a=1.;
+  } else if(L==1){
+    // 중간: 계단처럼 깎인 양쪽 벽 + 가운데 오른쪽 거대한 탑
+    float xl=.30*A+.06*jag(uv.y,6.)-.05*floor(uv.y*5.)/5.*A*.4;
+    float xr=.78*A-.05*jag(uv.y+3.,6.)+.04*floor(uv.y*4.)/4.*A*.5;
+    float tower=step(abs(p.x-1.18),.055+.01*jag(uv.y,30.))*step(.0,uv.y);
+    float m=max(step(p.x,xl), step(xr,p.x)); m=max(m,tower);
+    float ledge=step(abs(fract(uv.y*9.)-.5),.03);
+    // 세로로 긴 얼룩(물때)과 아주 옅은 층 그늘 = 크기 단서. 가로 실선은 줄무늬(화면 결함)로 보여서 쓰지 않음
+    float streaks=fbm(vec2(p.x*90.,uv.y*2.5));
+    float floors=smoothstep(.45,.5,fract(uv.y*23.+.3*fbm(p*6.)))*.5;
+    c=vec3(.40,.40,.41)-.10*fbm(p*18.)+.05*ledge-.07*streaks-.025*floors;
+    a=m;
+  } else if(L==2){
+    // 가까운 벽 + 위쪽을 가로지르는 다리(늘어진 줄)
+    float xl=.13*A+.04*jag(uv.y,9.)+.03*sin(uv.y*7.);
+    float xr=.90*A-.035*jag(uv.y+7.,9.);
+    float m=max(step(p.x,xl), step(xr,p.x));
+    float deck=step(abs(uv.y-.80-.015*sin(p.x*2.)),.018);
+    float cab=0.; for(int i=0;i<3;i++){ float fi=float(i); float y=.76-.05*fi-.04*pow(abs(p.x/A-.5)*2.,2.)*-1.+.0;
+      cab=max(cab, step(abs(uv.y-(.70-fi*.05+.10*pow(abs(p.x/A-.52)*1.9,2.))),.0016)); }
+    m=max(m,deck);
+    c=vec3(.17,.17,.18)-.06*fbm(p*25.)+.04*step(abs(fract(uv.y*14.)-.5),.04);
+    a=m;
+  } else {
+    // 발밑 난간: 왼쪽 아래에서 화면 가운데로 튀어나온 바위·철골. 오른쪽은 끝없는 아래로 떨어짐
+    float surf=.255+.012*jag(p.x,14.)+.04*smoothstep(.15*A,0.,p.x);
+    // 끝이 부서진 난간: 위는 넓고 아래로 갈수록 왼쪽으로 깎여 들어감(허공에 튀어나온 느낌)
+    float tip=.56*A+.035*jag(uv.y,11.)+.02*jag(uv.y,37.)-(surf-uv.y)*1.6;
+    float m=step(uv.y,surf)*step(p.x,tip);
+    m=max(m, step(uv.y,.10+.05*jag(p.x,5.)));   // 화면 아래 가장 가까운 검은 바위
+    m=clamp(m,0.,1.);
+    // 꽂힌 철근 몇 개
+    for(int i=0;i<3;i++){ float fi=float(i); float x0=.22*A+fi*.24; float r=abs(p.x-(x0+(uv.y-surf)*.25*(fi-1.)));
+      m=max(m, step(r,.0025)*step(uv.y,surf+.035+.02*fi)*step(surf-.01,uv.y)); }
+    float top=smoothstep(.006,0.,abs(uv.y-surf))*step(p.x,tip);
+    c=vec3(.075,.072,.07)+.03*fbm(p*60.)+top*vec3(.25,.19,.12);
+    a=m;
+  }
+  o=vec4(c,a);
+}`;
+
+/* ---------------- 2) 뒤쪽 합성: 먼 층 + 안개 층 + 빛줄기 + 아래에서 피어오르는 연기 ---------------- */
+const FS_BACK = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; const float A=1.7778;
+uniform sampler2D L0,L1,L2; uniform float t;
+${NOISE}
+vec2 cam(vec2 u, float z, float dx){ // 층마다 다른 아주 느린 확대·옆 흐름(시차)
+  vec2 c=vec2(.45,.32); return c+(u-c)/z+vec2(dx,0.); }
+vec3 fogc(float y){ return mix(vec3(.86,.84,.79), vec3(.70,.71,.72), smoothstep(.1,.95,y)); }
+// 흐름장(flow map) 안개: 컬 흐름 방향으로 잡음을 밀어 내고, 반 박자 어긋난 두 장을 엇갈려 섞어 끊김 없이 흐르게
+float flowFog(vec2 p, vec2 drift, float sc, float spd){
+  vec2 v=curl(p*.9+vec2(0.,t*.05))*.35+drift;
+  float ph=t*spd; float f1=fract(ph), f2=fract(ph+.5); float w=abs(1.-2.*f1);
+  float a=fbm((p-v*f1*1.6)*sc), b=fbm((p-v*f2*1.6)*sc+vec2(5.2,1.3));
+  return mix(a,b,1.-w);
+}
+void main(){
+  float T=t/5.5;
+  vec2 p=vec2(uv.x*A,uv.y);
+  vec4 l0=texture(L0, cam(uv,1.0+.006*T, .000*T));
+  vec3 c=l0.rgb;
+  // 안개 층 1 (가장 먼 곳)
+  float n0=flowFog(p+vec2(0,0), vec2(-.25,.02), 1.6, .16);
+  c=mix(c, fogc(uv.y), .30+.25*smoothstep(.35,.75,n0));
+  // 중간 벽
+  vec4 l1=texture(L1, cam(uv,1.012+.012*T, -.002*T));
+  float n1=flowFog(p*1.3+vec2(3,0), vec2(-.35,.05), 1.4, .2);
+  c=mix(c, mix(l1.rgb, fogc(uv.y), .44+.20*n1), l1.a);
+  // 안개 층 2: 골 가운데를 옆으로 흐르는 띠
+  float band=smoothstep(.10,.30,uv.y)*smoothstep(.62,.36,uv.y);
+  float n2=flowFog(p*1.1+vec2(9,2), vec2(-.55,.03), 2.0, .22);
+  c=mix(c, fogc(uv.y)*1.02, band*smoothstep(.32,.70,n2)*.85);
+  // 빛줄기(갓 레이): 오른쪽 위 틈에서 비스듬히. 먼지가 빛 안을 지나가며 줄무늬가 흔들린다
+  vec2 src=vec2(1.12,1.18); vec2 d=p-src; vec2 dir=normalize(vec2(-.34,-1.));
+  float along=dot(d,dir), across=dot(d,vec2(-dir.y,dir.x));
+  float beam=exp(-pow(across/(.07+.10*along),2.))*smoothstep(0.,.25,along)*smoothstep(1.35,.4,along);
+  float streak=.65+.35*fbm(vec2(across*28., along*1.4-t*.18));
+  c+=vec3(1.0,.93,.80)*beam*streak*.30;
+  // 가까운 벽·다리
+  vec4 l2=texture(L2, cam(uv,1.024+.02*T, -.004*T));
+  float n3=flowFog(p*1.6+vec2(1,7), vec2(-.4,.08), 1.8, .25);
+  c=mix(c, mix(l2.rgb, fogc(uv.y), .14+.16*n3), l2.a);
+  c+=vec3(1.0,.93,.80)*beam*streak*.06*l2.a;
+  // 끝없는 아래: 난간 높이 밑으로 갈수록 골 그늘이 짙어짐(깊이) → 그 위로 밝은 연기가 피어오름
+  c*=mix(1.,.38,smoothstep(.34,.0,uv.y)*smoothstep(.36*A,.85,p.x));
+  // 끝없는 아래에서 피어오르는 연기(유체처럼 말려 오름). 오른쪽 낭떠러지 아래가 진원
+  vec2 q=p*vec2(1.,1.)+vec2(0.,-t*.11);
+  vec2 v=curl(q*.9+vec2(t*.04,0.))*.75+vec2(.05,.42);
+  float f1=fract(t*.18), f2=fract(t*.18+.5), w=abs(1.-2.*f1);
+  float s1=fbm((q-v*f1*1.8)*1.7), s2=fbm((q-v*f2*1.8)*1.7+vec2(3.3,7.1));
+  float smoke=mix(s1,s2,1.-w);
+  float src2=smoothstep(.62,0.,uv.y)*(.30+.70*smoothstep(.45*A,1.15,p.x));
+  float dens=smoothstep(.30,.62,smoke)*src2;
+  // 연기의 밝은 윗면/어두운 아랫면 → 덩어리감(부피)
+  float lit=smoothstep(.0,.08,fbm((q-v*f1*1.8)*1.7+vec2(0,.03))-smoke+.04);
+  c=mix(c, mix(vec3(.62,.61,.60),vec3(.93,.90,.85),lit), dens*.85);
+  // 골 아래의 아주 옅은 따뜻한 기운
+  c+=vec3(.06,.035,.015)*smoothstep(.35,0.,uv.y)*smoothstep(.4*A,1.3,p.x);
+  o=vec4(c,1);
+}`;
+
+/* ---------------- 3) 앞쪽 합성: 발밑 난간 + 인물 4명 + 등불 + 앞 안개 (미리 곱한 알파) ---------------- */
+const FS_FRONT = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; const float A=1.7778;
+uniform sampler2D L3, FK, FR; uniform float t; uniform vec4 fig[4]; uniform vec4 figUV[4];
+${NOISE}
+vec2 cam(vec2 u, float z, float dx){ vec2 c=vec2(.45,.32); return c+(u-c)/z+vec2(dx,0.); }
+void main(){
+  float T=t/5.5; vec2 p=vec2(uv.x*A,uv.y);
+  vec2 u3=cam(uv,1.04+.032*T, -.008*T);
+  vec4 l3=texture(L3,u3);
+  vec3 col=l3.rgb; float a=l3.a;
+  // 인물: 003 컷아웃. 본 그림은 어둡게 눌러 실루엣에 가깝게, 림(가장자리 빛)만 따뜻하게 남긴다
+  for(int i=0;i<4;i++){
+    vec4 f=fig[i];               // x(발 가운데), y(발), 높이, 가로세로비 — 난간 층 좌표
+    vec2 r=(u3-vec2(f.x,f.y))/vec2(f.z*f.w/A, f.z); r.x+=.5;
+    if(r.x<0.||r.x>1.||r.y<0.||r.y>1.) continue;
+    vec2 tu=vec2(figUV[i].x+r.x*figUV[i].y, 1.-r.y);
+    vec4 k=texture(FK,tu), rm=texture(FR,tu);
+    vec3 rim=max(rm.rgb-k.rgb,0.);
+    float br=.13+.05*float(i==0);
+    vec3 fc=k.rgb*br+rim*vec3(1.2,.9,.55)*1.3;
+    fc=mix(fc, vec3(.55,.55,.54), .10);   // 인물 앞 공기 한 겹
+    float fa=max(k.a,rm.a*.8);
+    col=mix(col,fc,fa*(1.-0.)); a=max(a,fa);
+  }
+  vec3 add=vec3(0);
+  // 등불(따뜻한 색 한 점): 토파즈 손 높이
+  vec2 lp=vec2(fig[0].x+fig[0].z*.10, fig[0].y+fig[0].z*.42);
+  float flick=.92+.08*sin(t*13.)*sin(t*7.3+1.);
+  vec2 dl=(u3-lp)*vec2(A,1.);
+  float core=exp(-dot(dl,dl)/.000012), halo=exp(-dot(dl,dl)/.0016);
+  add+=vec3(1.,.68,.32)*(core*1.2+halo*.22)*flick;
+  // 난간 윗면에 등불이 닿는 빛
+  add+=vec3(.5,.3,.12)*exp(-dot(dl,dl)/.004)*l3.a*.35;
+  // 앞 안개: 난간 아래를 천천히 훑고 지나가는 옅은 김(가장 빠름)
+  vec2 q=p*1.4+vec2(t*.09,0.);
+  vec2 v=curl(q*.8)*.4+vec2(-.3,.06);
+  float f1=fract(t*.25), f2=fract(t*.25+.5), w=abs(1.-2.*f1);
+  float n=mix(fbm((q-v*f1*1.5)*1.6), fbm((q-v*f2*1.5)*1.6+vec2(2.,9.)), 1.-w);
+  float fm=smoothstep(.45,.85,n)*smoothstep(.30,.05,uv.y)*.55;
+  vec3 fogC=vec3(.80,.79,.76);
+  // 미리 곱한 알파로 출력: 그림 위에 안개를 덮고, 등불은 더하기
+  vec3 pre=col*a*(1.-fm)+fogC*fm;
+  float oa=a+(1.-a)*fm;
+  o=vec4(pre+add, oa);
+}`;
+
+/* ---------------- 4) 입자: 먼지·재·불티. 깊이(z)마다 크기·흐림·속도가 다르다 ---------------- */
+const VS_PT = `#version 300 es
+in float id; uniform float t, n, z0, z1, res; uniform vec2 vp; out float vz; out vec3 vc; out float va;
+float h(float x){ return fract(sin(x*127.1+311.7)*43758.5453); }
+void main(){
+  float z=mix(z0,z1,pow(h(id*1.7+3.),1.7));  // 0 = 멀다, 1 = 바로 앞 (먼 입자가 더 많게)
+  float ember=step(.95,h(id*5.3));            // 5%는 따뜻한 불티
+  float sp=mix(.004,.05,z*z);                 // 가까울수록 빠름
+  float x=fract(h(id)+t*sp*(-1.+.4*h(id*2.)) + .02*sin(t*.7+id));
+  float y=fract(h(id*3.1)+t*(ember>0.?.03+.03*z:(-.006+.02*(h(id*4.)-.4))*(.4+z)));
+  y+=.01*sin(t*(.5+h(id*8.))+id);
+  if(ember>0.) x=mix(.45,1.0,x);              // 불티는 오른쪽 골 아래에서 올라온다
+  vec2 P=vec2(x*1.2-.1, y*1.2-.1);
+  gl_Position=vec4(P*2.-1.,0,1);
+  float sz=mix(1.0,34.,pow(z,3.6))*(ember>0.?.7:1.);
+  gl_PointSize=max(1.,sz*res);
+  vz=z; vc=ember>0.?vec3(1.,.62,.30):vec3(.95,.93,.88);
+  float fade=mix(.25,1.,z*z);                 // 먼 입자는 안개에 묻힌다
+  va=(ember>0.?(.55+.45*sin(t*6.+id)):.16)*fade*mix(1.,.45,smoothstep(.75,1.,z));
+}`;
+const FS_PT = `#version 300 es
+precision mediump float; in float vz; in vec3 vc; in float va; out vec4 o;
+void main(){ vec2 d=gl_PointCoord-.5; float r=length(d)*2.;
+  float soft=mix(.25,.95,smoothstep(.6,1.,vz));            // 가까운 입자는 크고 흐리게(초점 밖)
+  float m=1.-smoothstep(1.-soft,1.,r);
+  o=vec4(vc*m*va, 0.); }`;
+
+/* ---------------- 5) 마무리: 비네트·필름 그레인·레터박스 2.39:1·페이드 ---------------- */
+const FS_POST = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; uniform float t, fade;
+float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+void main(){
+  vec3 c=texture(S,uv).rgb;
+  // 아주 약한 색 보정: 어두운 곳은 살짝 차갑게, 밝은 곳은 살짝 따뜻하게(채도는 낮게 유지)
+  float l=dot(c,vec3(.299,.587,.114));
+  c=mix(vec3(l),c,.85); c*=mix(vec3(.96,.98,1.02), vec3(1.03,1.0,.96), smoothstep(.2,.8,l));
+  vec2 d=uv-.5; c*=1.-.38*pow(dot(d*vec2(1.2,1.),d*vec2(1.2,1.))*1.6,1.3);
+  c+=(h1(uv*vec2(1920.,1080.)+fract(t*24.)*91.)-.5)*.035;
+  float bar=(1.-(1.7778/2.39))*.5;
+  c*=step(bar,uv.y)*step(uv.y,1.-bar);
+  o=vec4(c*fade,1);
+}`;
+
+/* ---------------- GL 도우미 ---------------- */
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); __lbErrors.push(e); console.error(e); } return s; }
+function prog(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = gl.getProgramInfoLog(p); __lbErrors.push(e); console.error(e); } p.u = n => gl.getUniformLocation(p, n); return p; }
+function tex(w, h, data) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function fbo(t) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return f; }
+
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function full(p) { gl.useProgram(p); gl.bindVertexArray(vaoQ); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+[VS_FULL].forEach(() => 0);
+const P_BAKE = prog(VS_FULL, FS_BAKE), P_BACK = prog(VS_FULL, FS_BACK), P_FRONT = prog(VS_FULL, FS_FRONT), P_PT = prog(VS_PT, FS_PT), P_POST = prog(VS_FULL, FS_POST);
+[P_BAKE, P_BACK, P_FRONT, P_POST].forEach(p => gl.bindAttribLocation(p, 0, 'a'));
+
+/* 정지 그림 굽기 (한 번) */
+const BW = 1920, BH = 1080, layers = [];
+gl.viewport(0, 0, BW, BH);
+for (let i = 0; i < 4; i++) { const t = tex(BW, BH); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo(t)); gl.useProgram(P_BAKE); gl.uniform1i(P_BAKE.u('L'), i); full(P_BAKE); layers.push(t); }
+
+/* 입자 */
+const NPT = HQ ? 2600 : 1400;
+const ids = new Float32Array(NPT).map((_, i) => i);
+const ptBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.bufferData(gl.ARRAY_BUFFER, ids, gl.STATIC_DRAW);
+const vaoP = gl.createVertexArray(); gl.bindVertexArray(vaoP); const locId = gl.getAttribLocation(P_PT, 'id'); gl.enableVertexAttribArray(locId); gl.vertexAttribPointer(locId, 1, gl.FLOAT, false, 0, 0);
+
+/* 인물 */
+let FK = null, FR = null, figReady = false;
+const FIG = window.LB_FIG;
+// 발 위치(난간 층 좌표 u,v)·높이(v). 오이라는 아이라 작게
+const PLACE = [[.405, .262, .105], [.438, .262, .100], [.468, .262, .098], [.498, .262, .072]];
+function loadImg(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = src; }); }
+Promise.all([loadImg(FIG.key), loadImg(FIG.rim)]).then(([a, b]) => { FK = tex(0, 0, a); FR = tex(0, 0, b); figReady = true; });
+
+/* 화면 크기·렌더 해상도 */
+let RT = null, RF = null, RW = 0, RH = 0;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  const scale = HQ ? 1.0 : .62;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const w = Math.max(320, Math.round(cv.width * scale)), h = Math.max(180, Math.round(cv.height * scale));
+  if (w !== RW || h !== RH) { RW = w; RH = h; RT = tex(RW, RH); RF = fbo(RT); }
+}
+addEventListener('resize', resize); resize();
+
+/* 그리기 */
+function draw(t) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RF); gl.viewport(0, 0, RW, RH); gl.disable(gl.BLEND);
+  gl.useProgram(P_BACK);
+  ['L0', 'L1', 'L2'].forEach((n, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, layers[i]); gl.uniform1i(P_BACK.u(n), i); });
+  gl.uniform1f(P_BACK.u('t'), t); full(P_BACK);
+  const pts = (z0, z1, n) => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P_PT);
+    gl.uniform1f(P_PT.u('t'), t); gl.uniform1f(P_PT.u('z0'), z0); gl.uniform1f(P_PT.u('z1'), z1); gl.uniform1f(P_PT.u('res'), RH / 1080);
+    gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, 0, n); };
+  pts(0, .72, Math.round(NPT * .85));                 // 먼·중간 입자: 난간 뒤
+  if (figReady) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P_FRONT);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, layers[3]); gl.uniform1i(P_FRONT.u('L3'), 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, FK); gl.uniform1i(P_FRONT.u('FK'), 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, FR); gl.uniform1i(P_FRONT.u('FR'), 2);
+    gl.uniform1f(P_FRONT.u('t'), t);
+    const f = [], fu = [];
+    PLACE.forEach((pl, i) => { const m = FIG.meta[i]; f.push(pl[0], pl[1], pl[2], m.aspect); fu.push(m.x, m.w, 0, 0); });
+    gl.uniform4fv(P_FRONT.u('fig'), f); gl.uniform4fv(P_FRONT.u('figUV'), fu);
+    full(P_FRONT);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf);
+  // 가까운 입자: 맨 앞(크고 흐리고 빠름). id를 다른 구간으로 써서 겹치지 않게
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P_PT);
+  gl.uniform1f(P_PT.u('z0'), .72); gl.uniform1f(P_PT.u('z1'), 1.0);
+  gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, Math.round(NPT * .85), NPT - Math.round(NPT * .85));
+  gl.disable(gl.BLEND);
+  // 화면으로
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height);
+  gl.useProgram(P_POST); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RT); gl.uniform1i(P_POST.u('S'), 0);
+  const fade = Math.min(1, t / .9) * Math.min(1, (DUR - t) / .5);
+  gl.uniform1f(P_POST.u('t'), t); gl.uniform1f(P_POST.u('fade'), Math.max(0, fade)); full(P_POST);
+  // 끝의 작은 타이틀
+  const tt = Math.min(1, Math.max(0, (t - 3.2) / .9)) * Math.min(1, Math.max(0, (DUR - .35 - t) / .5));
+  if (Q.get('notitle') !== '1') document.getElementById('title').style.opacity = (tt * .92).toFixed(3);
+}
+
+/* 루프 */
+const t0 = performance.now(); let frames = 0, fpsT = performance.now(), dts = [];
+window.__fps = { avg: 0, samples: dts };
+const fpsEl = document.getElementById('fps'); if (SHOWFPS) fpsEl.style.display = 'block';
+let last = performance.now();
+function loop(now) {
+  const t = AT !== null && FREEZE ? AT : (((now - t0) / 1000 + (AT || 0)) % DUR);
+  draw(t);
+  const dt = now - last; last = now; if (dt > 0 && dt < 500) { dts.push(dt); if (dts.length > 600) dts.shift(); }
+  frames++; if (now - fpsT > 500) { window.__fps.avg = frames * 1000 / (now - fpsT); if (SHOWFPS) fpsEl.textContent = window.__fps.avg.toFixed(1) + ' fps · ' + RW + '×' + RH + (HQ ? ' · hq' : ''); frames = 0; fpsT = now; }
+  window.__lbT = t; window.__ready = figReady;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
