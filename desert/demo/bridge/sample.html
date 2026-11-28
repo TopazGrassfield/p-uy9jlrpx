@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>LEFT BEHIND — 샘플 007 (상호작용)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  #stage{position:absolute;left:50%;top:50%;width:min(100vw,177.78vh);height:min(56.25vw,100vh);transform:translate(-50%,-50%);cursor:crosshair;touch-action:none}
+  canvas{width:100%;height:100%;display:block}
+  #title{position:absolute;right:9%;bottom:16.5%;text-align:right;color:#ece6da;opacity:0;
+    font:400 2.05vh/1 "Cormorant Garamond","Georgia","Times New Roman",serif;letter-spacing:.62em;text-indent:.62em;
+    text-shadow:0 0 1.2vh rgba(0,0,0,.35);pointer-events:none}
+  #card{position:absolute;left:6.5%;bottom:16%;color:#ece6da;opacity:0;transition:opacity .6s;pointer-events:none;
+    font:400 1.5vh/1.5 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;text-shadow:0 0 1vh rgba(0,0,0,.5)}
+  #card b{font-weight:600;letter-spacing:.12em;margin-right:.7em}
+  #card .en{font-family:"Cormorant Garamond","Georgia",serif;letter-spacing:.38em;opacity:.85}
+  #card .dof{display:block;font:400 1.15vh/1.6 ui-monospace,Consolas,monospace;letter-spacing:.14em;opacity:.7}
+  #card .bar{display:inline-block;width:9vh;height:1px;background:rgba(236,230,218,.35);vertical-align:middle;margin:0 .8em;position:relative}
+  #card .bar i{position:absolute;top:-.35vh;width:1px;height:.8vh;background:#ffcf8a}
+  #hint{position:absolute;left:0;right:0;bottom:4.6%;text-align:center;color:#ece6da;opacity:0;transition:opacity 1.2s;
+    font:400 1.1vh/1 "Malgun Gothic",sans-serif;letter-spacing:.3em;pointer-events:none}
+  #fps{position:fixed;right:10px;bottom:8px;color:#9fd;font:12px monospace;display:none}
+  #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ccc;font:16px sans-serif}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c"></canvas><div id="title">LEFT BEHIND</div><div id="card"></div><div id="hint">클릭 — 초점 이동</div>
+<div id="msg">WebGL2를 켤 수 없습니다. Chrome/Edge의 하드웨어 가속을 켜 주세요.</div></div>
+<div id="fps"></div>
+<script src="images/figures.js"></script>
+<script>
+/* LEFT BEHIND 샘플 007 = 006 + 상호작용
+   - 끊기지 않는 대기: 처음 한 번 페이드 인 → 글자 → 그 뒤로는 안개·연기·입자가 계속 흐른다(검게 꺼지지 않음).
+   - 마우스/터치: 지나간 자리에 "밀림 자국" 지도(저해상도 160×90)를 그려 입자·안개를 밀어낸다. 손을 멈추면 1~2초에 걸쳐 원래 흐름으로.
+   - 4명을 서로 다른 깊이에 둠: 토파즈(앞 난간) / 오팔(가까운 다리) / 네모필라(먼 다리) / 오이라(아주 먼 탑 끝).
+   - 클릭·Space·터치 = 초점 이동(랙 포커스). 넓게 → 1 → 2 → 3 → 4 → 넓게.
+   - 주소 옵션: ?hq=1 · ?fps=1 · ?at=초&freeze=1 · ?focus=0~4 (0 넓게) · ?notitle=1 */
+const Q = new URLSearchParams(location.search);
+const HQ = Q.get('hq') === '1', FREEZE = Q.get('freeze') === '1', SHOWFPS = Q.get('fps') === '1';
+const AT = Q.has('at') ? parseFloat(Q.get('at')) : null;
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+window.__lbErrors = [];
+addEventListener('error', e => __lbErrors.push(String(e.message)));
+
+const cv = document.getElementById('c');
+const gl = cv.getContext('webgl2', { antialias: false, alpha: false, premultipliedAlpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+if (!gl) { document.getElementById('msg').style.display = 'flex'; throw new Error('no webgl2'); }
+const HALF = !!gl.getExtension('EXT_color_buffer_float');
+
+/* 4인 배치: 층 좌표(u, 발 높이 v, 키 v), 깊이(0=카메라 바로 앞 … 1=무한), 초점 거리 표시(m) */
+const FIGS = [
+  { ko: '토파즈',   en: 'TOPAZ',     u: .340, v: .262, h: .250, d: .15, m: 6 },
+  { ko: '오팔',     en: 'OPAL',      u: .245, v: .748, h: .060, d: .45, m: 42 },
+  { ko: '네모필라', en: 'NEMOPHILA', u: .600, v: .482, h: .034, d: .70, m: 180 },
+  { ko: '오이라',   en: 'OIRA',      u: .5175, v: .602, h: .021, d: .90, m: 900 },
+];
+const LAYER_D = [1.0, .70, .45, .15];
+
+/* ---------------- 공통 GLSL ---------------- */
+const NOISE = `
+float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x), f.y); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.7); a*=.5; } return s; }
+float fbm3(vec2 p){ float s=0., a=.5; for(int i=0;i<3;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.7); a*=.5; } return s; }
+vec2 curl(vec2 p){ float e=.05; float a=fbm3(p+vec2(0,e)), b=fbm3(p-vec2(0,e)), c=fbm3(p+vec2(e,0)), d=fbm3(p-vec2(e,0));
+  return vec2(a-b, -(c-d))/(2.*e); }
+`;
+// 인물 한 명 그리기(003 컷아웃): 본 그림은 어둡게 눌러 실루엣, 가장자리 빛(림)만 따뜻하게. rg = 초점이 맞으면 림이 밝아짐
+const FIGFN = `
+uniform sampler2D FK,FR; uniform vec4 fig[4]; uniform vec4 figUV[4]; uniform float rg[4];
+uniform vec3 cams[4];
+vec2 cam(vec2 u, int l){ vec2 c=vec2(.45,.32); return c+(u-c)/cams[l].x+cams[l].yz; }
+vec4 figS(int i, vec2 u){
+  vec4 f=fig[i]; vec2 r=(u-f.xy)/vec2(f.z*f.w/A, f.z); r.x+=.5;
+  float inside=step(0.,r.x)*step(r.x,1.)*step(0.,r.y)*step(r.y,1.);
+  r=clamp(r,0.,1.);
+  vec2 tu=vec2(figUV[i].x+r.x*figUV[i].y, 1.-r.y);
+  vec4 k=texture(FK,tu), rm=texture(FR,tu);
+  vec3 rim=max(rm.rgb-k.rgb,0.);
+  vec3 fc=k.rgb*.14+rim*vec3(1.2,.9,.55)*1.3*rg[i];
+  return vec4(fc, max(k.a,rm.a*.8)*inside);
+}
+`;
+const VS_FULL = `#version 300 es
+in vec2 a; out vec2 uv; void main(){ uv=a*.5+.5; gl_Position=vec4(a,0,1); }`;
+
+/* ---------------- 1) 굽기: 정지 그림 4층 (한 번만) ---------------- */
+const FS_BAKE = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform int L; const float A=1.7778;
+${NOISE}
+float jag(float x, float s){ return fbm(vec2(x*s, 3.7))-.5; }
+void main(){
+  vec2 p=vec2(uv.x*A, uv.y);
+  vec3 c=vec3(0); float a=0.;
+  if(L==0){
+    // 하늘·가장 먼 안개 벽 + 아득한 거대 기둥들 + 오이라가 선 아주 먼 탑(알파 = 탑 모양 → 깊이 .90)
+    c=mix(vec3(.80,.79,.75), vec3(.60,.61,.62), smoothstep(.35,1.,uv.y));
+    c=mix(c, vec3(.86,.83,.77), smoothstep(.55,0.,abs(uv.y-.36))*.5);
+    for(int k=0;k<2;k++){
+      float sc=k==0?7.:4.5; float cx=p.x*sc+float(k)*3.1; float id=floor(cx), f=fract(cx);
+      float w=.12+.28*h1(vec2(id,float(k))); float ce=.3+.4*h1(vec2(id,9.+float(k)));
+      float m=step(abs(f-ce), w*.5+.02*jag(uv.y,40.));
+      m*=step(h1(vec2(id,4.+float(k))),.75);
+      float tone=k==0?.70:.62;
+      c=mix(c, vec3(tone,tone*.995,tone*.98)+.03*fbm(p*40.), m*(k==0?.55:.75));
+    }
+    float tw=step(abs(p.x-.92),.016+.006*smoothstep(.6,.0,uv.y)+.002*jag(uv.y,50.))*step(uv.y,.602);
+    tw=max(tw, step(abs(p.x-.92),.026)*step(abs(uv.y-.597),.005));   // 탑 꼭대기 턱
+    c=mix(c, vec3(.55,.55,.555)-.03*fbm(p*50.), tw);
+    a=tw;
+  } else if(L==1){
+    // 중간: 계단처럼 깎인 양쪽 벽 + 오른쪽 거대한 탑 + 탑으로 건너는 먼 다리(네모필라)
+    float xl=.30*A+.06*jag(uv.y,6.)-.05*floor(uv.y*5.)/5.*A*.4;
+    float xr=.78*A-.05*jag(uv.y+3.,6.)+.04*floor(uv.y*4.)/4.*A*.5;
+    float tower=step(abs(p.x-1.18),.055+.01*jag(uv.y,30.));
+    float m=max(step(p.x,xl), step(xr,p.x)); m=max(m,tower);
+    float br=step(abs(uv.y-.474-.004*sin(p.x*3.)),.008)*step(p.x,1.2);
+    br=max(br, step(abs(fract(p.x*38.)-.5),.06)*step(abs(uv.y-.462),.012)*step(p.x,1.2)*.8);   // 난간 기둥
+    m=max(m,br);
+    float ledge=step(abs(fract(uv.y*9.)-.5),.03);
+    float streaks=fbm(vec2(p.x*90.,uv.y*2.5));
+    float floors=smoothstep(.45,.5,fract(uv.y*23.+.3*fbm(p*6.)))*.5;
+    c=vec3(.40,.40,.41)-.10*fbm(p*18.)+.05*ledge-.07*streaks-.025*floors;
+    c=mix(c, vec3(.33,.33,.34), br);
+    a=m;
+  } else if(L==2){
+    // 가까운 벽 + 위쪽을 가로지르는 다리(오팔)
+    float xl=.13*A+.04*jag(uv.y,9.)+.03*sin(uv.y*7.);
+    float xr=.90*A-.035*jag(uv.y+7.,9.);
+    float m=max(step(p.x,xl), step(xr,p.x));
+    float deck=step(abs(uv.y-.72-.015*sin(p.x*2.)),.018);
+    float rail=step(abs(fract(p.x*22.)-.5),.05)*step(abs(uv.y-.752-.015*sin(p.x*2.)),.014);
+    float hand=step(abs(uv.y-.766-.015*sin(p.x*2.)),.0025);
+    m=max(m,max(deck,max(rail,hand)));
+    c=vec3(.17,.17,.18)-.06*fbm(p*25.)+.04*step(abs(fract(uv.y*14.)-.5),.04);
+    a=m;
+  } else {
+    // 발밑 난간: 끝이 부서져 허공으로 튀어나온 바위·철골
+    float surf=.255+.012*jag(p.x,14.)+.04*smoothstep(.15*A,0.,p.x);
+    float tip=.56*A+.035*jag(uv.y,11.)+.02*jag(uv.y,37.)-(surf-uv.y)*1.6;
+    float m=step(uv.y,surf)*step(p.x,tip);
+    m=max(m, step(uv.y,.10+.05*jag(p.x,5.)));
+    m=clamp(m,0.,1.);
+    for(int i=0;i<3;i++){ float fi=float(i); float x0=.22*A+fi*.24; float r=abs(p.x-(x0+(uv.y-surf)*.25*(fi-1.)));
+      m=max(m, step(r,.0025)*step(uv.y,surf+.035+.02*fi)*step(surf-.01,uv.y)); }
+    float top=smoothstep(.006,0.,abs(uv.y-surf))*step(p.x,tip);
+    c=vec3(.075,.072,.07)+.03*fbm(p*60.)+top*vec3(.25,.19,.12);
+    a=m;
+  }
+  o=vec4(c,a);
+}`;
+
+/* ---------------- 2) 뒤쪽 합성 (색 + 깊이 두 장에 동시에 씀) ---------------- */
+const FS_BACK = `#version 300 es
+precision highp float; in vec2 uv; layout(location=0) out vec4 o; layout(location=1) out vec4 od; const float A=1.7778;
+uniform sampler2D L0,L1,L2,FL; uniform float t;
+${NOISE}
+${FIGFN}
+vec3 fogc(float y){ return mix(vec3(.86,.84,.79), vec3(.70,.71,.72), smoothstep(.1,.95,y)); }
+float flowFog(vec2 p, vec2 drift, float sc, float spd){
+  vec2 v=curl(p*.9+vec2(0.,t*.05))*.35+drift;
+  float ph=t*spd; float f1=fract(ph), f2=fract(ph+.5); float w=abs(1.-2.*f1);
+  float a=fbm((p-v*f1*1.6)*sc), b=fbm((p-v*f2*1.6)*sc+vec2(5.2,1.3));
+  return mix(a,b,1.-w);
+}
+vec4 over(vec4 top, vec4 bot){ return vec4(mix(bot.rgb,top.rgb,top.a), max(bot.a,top.a)); }
+void main(){
+  vec2 p=vec2(uv.x*A,uv.y);
+  vec2 Dm=texture(FL,uv).xy*vec2(A,1.)*3.;      // 마우스가 지나간 자리의 밀림 자국 → 안개·연기를 비켜 흐르게
+  // 가장 먼 층 + 오이라(탑 끝)
+  vec2 u0=cam(uv,0);
+  vec4 l0=texture(L0,u0);
+  vec4 f3=figS(3,u0);
+  vec3 c=mix(l0.rgb,f3.rgb,f3.a);
+  float d=mix(mix(1.,.90,l0.a),.90,f3.a);
+  float n0=flowFog(p, vec2(-.25,.02), 1.6, .16);
+  c=mix(c, fogc(uv.y), .30+.25*smoothstep(.35,.75,n0));
+  // 중간 벽·먼 다리 + 네모필라
+  vec2 u1=cam(uv,1);
+  vec4 l1=over(figS(2,u1), texture(L1,u1));
+  float n1=flowFog(p*1.3+vec2(3,0)-Dm*1.2, vec2(-.35,.05), 1.4, .2);
+  c=mix(c, mix(l1.rgb, fogc(uv.y), .44+.20*n1), l1.a);
+  d=mix(d,.70,l1.a);
+  // 골 가운데를 옆으로 흐르는 안개 띠
+  float band=smoothstep(.10,.30,uv.y)*smoothstep(.62,.36,uv.y);
+  float n2=flowFog(p*1.1+vec2(9,2)-Dm*1.6, vec2(-.55,.03), 2.0, .22);
+  c=mix(c, fogc(uv.y)*1.02, band*smoothstep(.32,.70,n2)*.85);
+  // 빛줄기
+  vec2 src=vec2(1.12,1.18); vec2 dd=p-src; vec2 dir=normalize(vec2(-.34,-1.));
+  float along=dot(dd,dir), across=dot(dd,vec2(-dir.y,dir.x));
+  float beam=exp(-pow(across/(.07+.10*along),2.))*smoothstep(0.,.25,along)*smoothstep(1.35,.4,along);
+  float streak=.65+.35*fbm(vec2(across*28., along*1.4-t*.18));
+  c+=vec3(1.0,.93,.80)*beam*streak*.30;
+  // 가까운 벽·다리 + 오팔
+  vec2 u2=cam(uv,2);
+  vec4 l2=over(figS(1,u2), texture(L2,u2));
+  float n3=flowFog(p*1.6+vec2(1,7)-Dm*1.6, vec2(-.4,.08), 1.8, .25);
+  c=mix(c, mix(l2.rgb, fogc(uv.y), .14+.16*n3), l2.a);
+  c+=vec3(1.0,.93,.80)*beam*streak*.06*l2.a;
+  d=mix(d,.45,l2.a);
+  // 끝없는 아래: 골 그늘을 06보다 짙게(연기 세기 A) → 밝은 연기가 대비로 보이게
+  c*=mix(1.,.24,smoothstep(.36,.0,uv.y)*smoothstep(.34*A,.82,p.x));
+  vec2 q=p+vec2(0.,-t*.11)-Dm*1.8;
+  vec2 v=curl(q*.9+vec2(t*.04,0.))*.75+vec2(.05,.42);
+  float f1=fract(t*.18), f2=fract(t*.18+.5), w=abs(1.-2.*f1);
+  float s1=fbm((q-v*f1*1.8)*1.7), s2=fbm((q-v*f2*1.8)*1.7+vec2(3.3,7.1));
+  float smoke=mix(s1,s2,1.-w);
+  float src2=smoothstep(.64,0.,uv.y)*(.30+.70*smoothstep(.45*A,1.15,p.x));
+  float dens=smoothstep(.27,.58,smoke)*src2;
+  float lit=smoothstep(.0,.08,fbm((q-v*f1*1.8)*1.7+vec2(0,.03))-smoke+.04);
+  c=mix(c, mix(vec3(.56,.55,.54),vec3(.95,.92,.87),lit), min(1.,dens*1.0));
+  d=mix(d,.40,dens*.7);
+  c+=vec3(.07,.04,.015)*smoothstep(.35,0.,uv.y)*smoothstep(.4*A,1.3,p.x);
+  o=vec4(c,1); od=vec4(d,0,0,1);
+}`;
+
+/* ---------------- 3) 앞쪽: 발밑 난간 + 토파즈 + 등불 + 앞 안개 (미리 곱한 알파, 깊이도 같이) ---------------- */
+const FS_FRONT = `#version 300 es
+precision highp float; in vec2 uv; layout(location=0) out vec4 o; layout(location=1) out vec4 od; const float A=1.7778;
+uniform sampler2D L3, FL; uniform float t;
+${NOISE}
+${FIGFN}
+void main(){
+  vec2 p=vec2(uv.x*A,uv.y);
+  vec2 u3=cam(uv,3);
+  vec4 l3=texture(L3,u3);
+  float dl3=mix(.15,.05,smoothstep(.17,.09,uv.y));
+  vec4 f0=figS(0,u3);
+  f0.rgb=mix(f0.rgb, vec3(.55,.55,.54), .08);
+  vec3 col=mix(l3.rgb,f0.rgb,f0.a); float a=max(l3.a,f0.a);
+  float dd=mix(dl3,.15,f0.a);
+  vec3 add=vec3(0);
+  // 등불(따뜻한 색 한 점): 토파즈 손 높이
+  vec2 lp=vec2(fig[0].x+fig[0].z*.10, fig[0].y+fig[0].z*.42);
+  float flick=.92+.08*sin(t*13.)*sin(t*7.3+1.);
+  vec2 dl=(u3-lp)*vec2(A,1.);
+  float core=exp(-dot(dl,dl)/.00002), halo=exp(-dot(dl,dl)/.0025);
+  add+=vec3(1.,.68,.32)*(core*1.2+halo*.22)*flick;
+  add+=vec3(.5,.3,.12)*exp(-dot(dl,dl)/.006)*l3.a*.35;
+  // 앞 안개(마우스 자국에 같이 밀림)
+  vec2 Dm=texture(FL,uv).xy*vec2(A,1.)*3.;
+  vec2 q=p*1.4+vec2(t*.09,0.)-Dm*2.;
+  vec2 v=curl(q*.8)*.4+vec2(-.3,.06);
+  float f1=fract(t*.25), f2=fract(t*.25+.5), w=abs(1.-2.*f1);
+  float n=mix(fbm((q-v*f1*1.5)*1.6), fbm((q-v*f2*1.5)*1.6+vec2(2.,9.)), 1.-w);
+  float fm=smoothstep(.45,.85,n)*smoothstep(.30,.05,uv.y)*.55;
+  vec3 fogC=vec3(.80,.79,.76);
+  vec3 pre=col*a*(1.-fm)+fogC*fm;
+  float oa=a+(1.-a)*fm;
+  o=vec4(pre+add, oa);
+  od=vec4(dd*a*(1.-fm)+.06*fm, 0, 0, oa);
+}`;
+
+/* ---------------- 4) 입자: 깊이별 크기·흐림·속도 + 마우스 밀림 ---------------- */
+const VS_PT = `#version 300 es
+in float id; uniform float t, z0, z1, res; uniform sampler2D FL; out float vz; out vec3 vc; out float va;
+float h(float x){ return fract(sin(x*127.1+311.7)*43758.5453); }
+void main(){
+  float z=mix(z0,z1,pow(h(id*1.7+3.),1.7));
+  float ember=step(.95,h(id*5.3));
+  float sp=mix(.004,.05,z*z);
+  float x=fract(h(id)+t*sp*(-1.+.4*h(id*2.)) + .02*sin(t*.7+id));
+  float y=fract(h(id*3.1)+t*(ember>0.?.03+.03*z:(-.006+.02*(h(id*4.)-.4))*(.4+z)));
+  y+=.01*sin(t*(.5+h(id*8.))+id);
+  if(ember>0.) x=mix(.45,1.0,x);
+  vec2 P=vec2(x*1.2-.1, y*1.2-.1);
+  // 마우스 밀림: 가까운 입자일수록 크게 밀리고, 조금 돌아가며(소용돌이) 밀린다
+  vec2 D=texture(FL, clamp(P,0.,1.)).xy;
+  P+=D*mix(.5,2.4,z*z)+vec2(-D.y,D.x)*.8*z;
+  float stir=clamp(length(D)*30.,0.,1.);       // 밀린 입자는 살짝 밝아져 자국이 보이게
+  gl_Position=vec4(P*2.-1.,0,1);
+  float sz=mix(1.0,34.,pow(z,3.6))*(ember>0.?.7:1.);
+  gl_PointSize=max(1.,sz*res);
+  vz=z; vc=ember>0.?vec3(1.,.62,.30):vec3(.95,.93,.88);
+  float fade=mix(.25,1.,z*z);
+  va=(ember>0.?(.55+.45*sin(t*6.+id)):.16)*fade*mix(1.,.45,smoothstep(.75,1.,z))*(1.+.8*stir);
+}`;
+const FS_PT = `#version 300 es
+precision mediump float; in float vz; in vec3 vc; in float va; out vec4 o;
+void main(){ vec2 d=gl_PointCoord-.5; float r=length(d)*2.;
+  float soft=mix(.25,.95,smoothstep(.6,1.,vz));
+  float m=1.-smoothstep(1.-soft,1.,r);
+  o=vec4(vc*m*va, 0.); }`;
+
+/* ---------------- 5) 마우스 밀림 지도 (160×90, 매 프레임 갱신: 퍼지고·줄어들고·새로 찍힘) ---------------- */
+const FS_FLOW = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; const float A=1.7778;
+uniform sampler2D P; uniform vec2 m, mv; uniform float dt;
+void main(){
+  vec2 px=1./vec2(160.,90.);
+  vec2 D=texture(P,uv).xy;
+  vec2 nb=(texture(P,uv+vec2(px.x,0)).xy+texture(P,uv-vec2(px.x,0)).xy+texture(P,uv+vec2(0,px.y)).xy+texture(P,uv-vec2(0,px.y)).xy)*.25;
+  D=mix(D,nb,.35)*exp(-dt*0.9);                  // 손을 멈추면 서서히 원래대로(약 2~3초)
+  vec2 r=(uv-m)*vec2(A,1.); float g=exp(-dot(r,r)/.012); float sp=min(length(mv),.03);
+  vec2 rn=r/(length(r)+1e-4); vec2 rad=vec2(rn.x/A,rn.y);
+  D+=(mv*1.0+rad*sp*1.4+vec2(-rad.y,rad.x)*sp*.7)*g;
+  float L=length(D); if(L>.07) D*=.07/L;
+  o=vec4(D,0,1);
+}`;
+
+/* ---------------- 6) 심도 흐림 (저해상도 2단: 1/2 해상도 약한 흐림 → 1/4 해상도 강한 흐림) ---------------- */
+const COC = `uniform float fd, tol; float coc(float d){ return smoothstep(tol, tol+.22, abs(d-fd)); }`;
+const FS_DOWN = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S, DP; uniform vec2 px; ${COC}
+void main(){
+  vec3 c=vec3(0); float nc=0.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+    vec2 q=uv+vec2(x,y)*px*1.5; float w=(x==0&&y==0)?4.:(x==0||y==0)?2.:1.;
+    c+=texture(S,q).rgb*w; float d=texture(DP,q).r; nc+=(d<fd?coc(d):0.)*w; }
+  o=vec4(c/16., nc/16.);
+}`;
+const FS_DISC = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; uniform vec2 px; uniform float rad;
+void main(){
+  vec4 s=texture(S,uv); float n=1.;
+  for(int i=1;i<24;i++){ float fi=float(i); float r=sqrt(fi/24.)*rad; float a=fi*2.39996;
+    s+=texture(S,uv+vec2(cos(a),sin(a))*r*px); n+=1.; }
+  o=s/n;
+}`;
+const FS_DOF = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S, DP, B1, B2; ${COC}
+void main(){
+  vec3 s=texture(S,uv).rgb; vec4 b1=texture(B1,uv), b2=texture(B2,uv);
+  float k=max(coc(texture(DP,uv).r), clamp(b2.a*1.8,0.,1.));   // 앞쪽 흐린 물체는 가장자리가 바깥으로 번지게
+  vec3 c=k<.5?mix(s,b1.rgb,k*2.):mix(b1.rgb,b2.rgb,k*2.-1.);
+  o=vec4(c,1);
+}`;
+
+/* ---------------- 7) 마무리: 색·비네트·그레인·레터박스·첫 페이드 인 ---------------- */
+const FS_POST = `#version 300 es
+precision highp float; in vec2 uv; out vec4 o; uniform sampler2D S; uniform float t, fade;
+float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+void main(){
+  vec3 c=texture(S,uv).rgb;
+  float l=dot(c,vec3(.299,.587,.114));
+  c=mix(vec3(l),c,.85); c*=mix(vec3(.96,.98,1.02), vec3(1.03,1.0,.96), smoothstep(.2,.8,l));
+  vec2 d=uv-.5; c*=1.-.38*pow(dot(d*vec2(1.2,1.),d*vec2(1.2,1.))*1.6,1.3);
+  c+=(h1(uv*vec2(1920.,1080.)+fract(t*24.)*91.)-.5)*.035;
+  float bar=${new URLSearchParams(location.search).get('nobar')==='1'?'0.':'(1.-(1.7778/2.39))*.5'};
+  c*=step(bar,uv.y)*step(uv.y,1.-bar);
+  o=vec4(c*fade,1);
+}`;
+
+/* ---------------- GL 도우미 ---------------- */
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); __lbErrors.push(e); console.error(e); } return s; }
+function prog(vs, fs) { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const e = gl.getProgramInfoLog(p); __lbErrors.push(e); console.error(e); }
+  const cache = {}; p.u = n => (n in cache) ? cache[n] : (cache[n] = gl.getUniformLocation(p, n)); return p; }
+function tex(w, h, data, half) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (data) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  else if (half) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+function fbo(...ts) { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); return f; }
+function bindT(p, name, unit, t) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(p.u(name), unit); }
+
+const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+const vaoQ = gl.createVertexArray(); gl.bindVertexArray(vaoQ); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+function full() { gl.bindVertexArray(vaoQ); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+const P_BAKE = prog(VS_FULL, FS_BAKE), P_BACK = prog(VS_FULL, FS_BACK), P_FRONT = prog(VS_FULL, FS_FRONT), P_PT = prog(VS_PT, FS_PT),
+  P_FLOW = prog(VS_FULL, FS_FLOW), P_DOWN = prog(VS_FULL, FS_DOWN), P_DISC = prog(VS_FULL, FS_DISC), P_DOF = prog(VS_FULL, FS_DOF), P_POST = prog(VS_FULL, FS_POST);
+
+/* 정지 그림 굽기 */
+const layers = [];
+gl.viewport(0, 0, 1920, 1080);
+for (let i = 0; i < 4; i++) { const t = tex(1920, 1080); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo(t)); gl.useProgram(P_BAKE); gl.uniform1i(P_BAKE.u('L'), i); full(); layers.push(t); }
+
+/* 밀림 지도(핑퐁) */
+const FW = 160, FH = 90; const FT = [tex(FW, FH, null, HALF), tex(FW, FH, null, HALF)]; const FF = FT.map(t => fbo(t));
+FF.forEach(f => { gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); });
+let fIdx = 0;
+
+/* 입자 */
+const NPT = HQ ? 2600 : 1400;
+const ptBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ptBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(NPT).map((_, i) => i), gl.STATIC_DRAW);
+const vaoP = gl.createVertexArray(); gl.bindVertexArray(vaoP); const locId = gl.getAttribLocation(P_PT, 'id'); gl.enableVertexAttribArray(locId); gl.vertexAttribPointer(locId, 1, gl.FLOAT, false, 0, 0);
+const NFAR = Math.round(NPT * .85);
+
+/* 인물 텍스처(밉맵: 아주 작게 보이는 먼 사람이 반짝이지 않게) */
+let FK = null, FR = null, figReady = false; const FIG = window.LB_FIG;
+function loadImg(src) { return new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = src; }); }
+function mipTex(im) { const t = tex(0, 0, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); return t; }
+Promise.all([loadImg(FIG.key), loadImg(FIG.rim)]).then(([a, b]) => { FK = mipTex(a); FR = mipTex(b); figReady = true; });
+
+/* 화면 크기 */
+let RW = 0, RH = 0, RT, RD, RF, RC, RCF, B1, B1F, B2, B2F, B3, B3F;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const s = HQ ? 1.0 : .62, w = Math.max(320, Math.round(cv.width * s)), h = Math.max(180, Math.round(cv.height * s));
+  if (w === RW && h === RH) return; RW = w; RH = h;
+  RT = tex(RW, RH); RD = tex(RW, RH); RF = fbo(RT, RD);
+  RC = tex(RW, RH); RCF = fbo(RC);
+  B1 = tex(RW >> 1, RH >> 1); B1F = fbo(B1);
+  B2 = tex(RW >> 2, RH >> 2); B2F = fbo(B2);
+  B3 = tex(RW >> 2, RH >> 2); B3F = fbo(B3);
+}
+addEventListener('resize', resize); resize();
+
+/* ---------------- 초점 상태 ---------------- */
+const WIDE = { fd: .5, tol: 1.0, px: 0, py: 0, z: 0, w: [0, 0, 0, 0] };
+function focusTarget(i) { // i: 0 넓게, 1~4 인물
+  if (i === 0) return WIDE;
+  const f = FIGS[i - 1], w = [0, 0, 0, 0]; w[i - 1] = 1;
+  return { fd: f.d, tol: .03, px: (f.u - .5) * .035, py: (f.v + f.h * .5 - .5) * .035, z: .018, w };
+}
+let focusIdx = Q.has('focus') ? Math.max(0, Math.min(4, parseInt(Q.get('focus')) || 0)) : 0;
+let fFrom = focusTarget(focusIdx), fTo = fFrom, fStart = -1e9;
+const FDUR = RM ? 0 : 1.0;
+function lerpF(a, b, k) { return { fd: a.fd + (b.fd - a.fd) * k, tol: a.tol + (b.tol - a.tol) * k, px: a.px + (b.px - a.px) * k, py: a.py + (b.py - a.py) * k, z: a.z + (b.z - a.z) * k, w: a.w.map((x, i) => x + (b.w[i] - x) * k) }; }
+let fCur = fFrom;
+function nextFocus() {
+  fFrom = fCur; focusIdx = (focusIdx + 1) % 5; fTo = focusTarget(focusIdx); fStart = performance.now();
+  updateCard(); window.__focusIdx = focusIdx; window.__focusClickAt = fStart;
+  document.getElementById('hint').style.opacity = 0;
+}
+const card = document.getElementById('card');
+function updateCard() {
+  if (focusIdx === 0) { card.style.opacity = 0; return; }
+  const f = FIGS[focusIdx - 1], pos = Math.round(Math.log(f.m) / Math.log(900) * 100);
+  card.innerHTML = `<b>${f.ko}</b><span class="en">${f.en}</span><span class="dof">FOCUS ${String(f.m).padStart(3, ' ')} m<span class="bar"><i style="left:${pos}%"></i></span>${focusIdx}/4</span>`;
+  card.style.opacity = .92;
+}
+updateCard(); window.__focusIdx = focusIdx;
+
+/* ---------------- 입력: 마우스·터치·클릭·Space ---------------- */
+const stage = document.getElementById('stage');
+let mouse = null, mPrev = null, mSm = { x: 0, y: 0 }, downAt = null;
+function toUV(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height }; }
+stage.addEventListener('pointermove', e => { mouse = toUV(e); window.__mvCount = (window.__mvCount || 0) + 1; });
+stage.addEventListener('pointerleave', () => { mouse = null; mPrev = null; });
+stage.addEventListener('pointerdown', e => { mouse = toUV(e); downAt = { ...mouse }; });
+stage.addEventListener('pointerup', e => { const u = toUV(e); if (downAt && Math.hypot(u.x - downAt.x, u.y - downAt.y) < .03) nextFocus(); downAt = null; });
+addEventListener('keydown', e => { if (parent !== window) { parent.postMessage({ lbKey: e.key, code: e.code }, '*'); e.preventDefault(); return; } if (e.code === 'Space') { e.preventDefault(); nextFocus(); } });
+// 008 덱 안에서: 덱이 보내는 마우스 위치로도 입자가 반응(덱 패널 위에서 움직일 때)
+addEventListener('message', e => { const d = e.data || {}; if (d.lbMouse) { mouse = { x: d.lbMouse[0], y: d.lbMouse[1] }; } if (d.lbFocus) nextFocus(); });
+
+/* ---------------- 그리기 ---------------- */
+function draw(t, now, dt) {
+  // 초점 보간
+  const k = FDUR ? Math.min(1, Math.max(0, (now - fStart) / 1000 / FDUR)) : 1, e = k * k * (3 - 2 * k);
+  fCur = lerpF(fFrom, fTo, e); window.__focusK = k;
+  // 마우스 시차(층마다, 1% 이내) — 부드럽게 따라감
+  const mx = mouse ? (mouse.x - .5) * 2 : 0, my = mouse ? (mouse.y - .5) * 2 : 0;
+  mSm.x += (mx - mSm.x) * Math.min(1, dt * 2.5); mSm.y += (my - mSm.y) * Math.min(1, dt * 2.5);
+  const E = 1 - Math.exp(-t / 6), base = [[.006, 0], [.012, -.002], [.02, -.004], [.032, -.008]], b0 = [1.0, 1.012, 1.024, 1.04];
+  const cams = [];
+  for (let l = 0; l < 4; l++) { const near = 1 - LAYER_D[l], pw = .5 + .5 * near;
+    cams.push(b0[l] + base[l][0] * E + fCur.z * pw, base[l][1] * E + fCur.px * pw + mSm.x * .009 * near, fCur.py * pw + mSm.y * .005 * near); }
+  const figs = [], fuv = [];
+  FIGS.forEach((f, i) => { const m = FIG.meta[i]; figs.push(f.u, f.v, f.h, m.aspect); fuv.push(m.x, m.w, 0, 0); });
+  const rg = fCur.w.map(w => 1 + 1.3 * w);
+  const setFig = p => { if (!figReady) return; bindT(p, 'FK', 6, FK); bindT(p, 'FR', 7, FR);
+    gl.uniform4fv(p.u('fig'), figs); gl.uniform4fv(p.u('figUV'), fuv); gl.uniform1fv(p.u('rg'), rg); gl.uniform3fv(p.u('cams'), cams); };
+
+  // 1) 밀림 지도 갱신
+  const mv = (mouse && mPrev) ? { x: mouse.x - mPrev.x, y: mouse.y - mPrev.y } : { x: 0, y: 0 }; mPrev = mouse ? { ...mouse } : null;
+  gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, FF[1 - fIdx]); gl.viewport(0, 0, FW, FH); gl.useProgram(P_FLOW);
+  bindT(P_FLOW, 'P', 0, FT[fIdx]); gl.uniform2f(P_FLOW.u('m'), mouse ? mouse.x : -9, mouse ? mouse.y : -9); gl.uniform2f(P_FLOW.u('mv'), mv.x, mv.y);
+  gl.uniform1f(P_FLOW.u('dt'), Math.min(dt, .1)); full(); fIdx = 1 - fIdx; const FLt = FT[fIdx];
+
+  // 2) 장면(색+깊이)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RF); gl.viewport(0, 0, RW, RH); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  gl.useProgram(P_BACK); ['L0', 'L1', 'L2'].forEach((n, i) => bindT(P_BACK, n, i, layers[i])); bindT(P_BACK, 'FL', 3, FLt);
+  gl.uniform1f(P_BACK.u('t'), t); setFig(P_BACK); full();
+  const pts = (first, count, z0, z1) => { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P_PT); bindT(P_PT, 'FL', 0, FLt);
+    gl.uniform1f(P_PT.u('t'), t); gl.uniform1f(P_PT.u('z0'), z0); gl.uniform1f(P_PT.u('z1'), z1); gl.uniform1f(P_PT.u('res'), RH / 1080);
+    gl.bindVertexArray(vaoP); gl.drawArrays(gl.POINTS, first, count); gl.disable(gl.BLEND); };
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]); pts(0, NFAR, 0, .72);           // 먼 입자는 흐림 대상
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+  if (figReady) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P_FRONT);
+    bindT(P_FRONT, 'L3', 0, layers[3]); bindT(P_FRONT, 'FL', 1, FLt); gl.uniform1f(P_FRONT.u('t'), t); setFig(P_FRONT); full(); gl.disable(gl.BLEND); }
+
+  // 3) 심도 흐림
+  const cocU = p => { gl.uniform1f(p.u('fd'), fCur.fd); gl.uniform1f(p.u('tol'), fCur.tol); };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, B1F); gl.viewport(0, 0, RW >> 1, RH >> 1); gl.useProgram(P_DOWN);
+  bindT(P_DOWN, 'S', 0, RT); bindT(P_DOWN, 'DP', 1, RD); gl.uniform2f(P_DOWN.u('px'), 1 / RW, 1 / RH); cocU(P_DOWN); full();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, B2F); gl.viewport(0, 0, RW >> 2, RH >> 2); gl.useProgram(P_DISC);
+  bindT(P_DISC, 'S', 0, B1); gl.uniform2f(P_DISC.u('px'), 4 / RW, 4 / RH); gl.uniform1f(P_DISC.u('rad'), 4.2); full();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, B3F); bindT(P_DISC, 'S', 0, B2); gl.uniform1f(P_DISC.u('rad'), 2.8); full();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RCF); gl.viewport(0, 0, RW, RH); gl.useProgram(P_DOF);
+  bindT(P_DOF, 'S', 0, RT); bindT(P_DOF, 'DP', 1, RD); bindT(P_DOF, 'B1', 2, B1); bindT(P_DOF, 'B2', 3, B3); cocU(P_DOF); full();
+  pts(NFAR, NPT - NFAR, .72, 1.0);                                              // 가까운 입자: 맨 앞(자체가 크고 흐림)
+
+  // 4) 화면으로
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); gl.useProgram(P_POST); bindT(P_POST, 'S', 0, RC);
+  gl.uniform1f(P_POST.u('t'), t); gl.uniform1f(P_POST.u('fade'), Math.min(1, t / .9)); full();
+  if (Q.get('notitle') !== '1') document.getElementById('title').style.opacity = (Math.min(1, Math.max(0, (t - 3.2) / .9)) * .92).toFixed(3);
+}
+
+/* 루프: 처음 한 번만 페이드 인, 그 뒤로는 끊김 없이 계속(반복 없음) */
+const t0 = performance.now(); let frames = 0, fpsT = t0, dts = [], last = t0, hinted = false;
+window.__fps = { avg: 0, samples: dts };
+const fpsEl = document.getElementById('fps'); if (SHOWFPS) fpsEl.style.display = 'block';
+function loop(now) {
+  const dt = Math.max(0, (now - last) / 1000); last = now;
+  const t = FREEZE && AT !== null ? AT : (AT || 0) + (now - t0) / 1000;
+  draw(t, now, dt);
+  if (!hinted && t > 5 && focusIdx === 0 && fStart < 0) { document.getElementById('hint').style.opacity = .38; hinted = true; }
+  const ms = dt * 1000; if (ms > 0 && ms < 500) { dts.push(ms); if (dts.length > 600) dts.shift(); }
+  frames++; if (now - fpsT > 500) { __fps.avg = frames * 1000 / (now - fpsT); if (SHOWFPS) fpsEl.textContent = __fps.avg.toFixed(1) + ' fps · ' + RW + '×' + RH + (HQ ? ' · hq' : ''); frames = 0; fpsT = now; }
+  window.__lbT = t; window.__ready = figReady;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
