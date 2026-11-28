@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LEFT BEHIND · 소개 013 — 끝없는 공동으로</title>
+<title>LEFT BEHIND · 소개 014 — 끝없는 공동으로</title>
 <style>
 /* 글꼴: Noto Sans/Serif KR (SIL OFL 1.1, fonts\ 에 동봉). 숫자는 설치된 Bahnschrift가 있으면 쓰고(동봉 안 함) 없으면 Noto Sans. */
 @font-face{font-family:'LB Sans';src:local('Noto Sans KR'),url('fonts/NotoSansKR-VF.ttf') format('truetype');font-weight:100 900}
@@ -320,6 +320,33 @@ body.s0 #keys,body.s0 #depth .hd,body.s0 #depth .scale em{text-shadow:none}
 .tgr p{font:300 30px var(--sans);color:#f4f1ea}
 .tgr b{font:500 34px var(--serif);color:#ffd49a;text-shadow:0 0 18px rgba(255,180,90,.45)}
 .tgend{margin-top:60px;font:300 30px var(--serif);color:#f4f1ea}
+/* ===== 014: 글자 등장 효과 + 태그 장 ===== */
+.ch{display:inline-block;will-change:transform,opacity,filter}
+.ch.sp{width:.3em}
+.tab h2,#s0 h1,#endT h1{position:relative}
+.sw{position:absolute;inset:0;font:inherit;letter-spacing:inherit;padding:inherit;line-height:inherit;white-space:inherit;text-align:inherit;font-style:normal;
+  color:transparent;text-shadow:none;pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,rgba(255,240,214,0) 38%,rgba(255,244,222,.95) 50%,rgba(255,240,214,0) 62%) 100% 0/300% 100% no-repeat;
+  -webkit-background-clip:text;background-clip:text}
+#s0 h1 .sw{background-image:linear-gradient(100deg,rgba(255,255,255,0) 38%,rgba(255,255,255,1) 50%,rgba(255,255,255,0) 62%)}
+.tab .no{display:inline-block;min-width:2.4ch}
+/* 칩: 테두리 선 그리기(--b) → 글자(--t) → 호박빛 맥동(--g) */
+.c{position:relative;border-color:transparent!important;background:rgba(255,190,110,calc(.08*var(--t,1)))!important;
+  color:rgba(246,243,236,var(--t,1));box-shadow:0 0 calc(var(--g,0)*22px) rgba(255,180,90,calc(var(--g,0)*.55))}
+.c::before{content:'';position:absolute;inset:-1px;border-radius:inherit;border:1px solid rgba(255,190,110,.5);
+  clip-path:inset(0 calc((1 - var(--b,1))*100%) 0 0)}
+.ar{display:inline-block;color:rgba(255,210,150,.8);margin:0 14px}
+.pl{display:inline-block;margin:0 10px;color:rgba(244,241,234,.7);font-size:28px}
+/* 7장 태그 — 세 묶음 세로 */
+.con.k6::before{inset:-210px -340px -210px -240px!important;background:radial-gradient(closest-side,rgba(4,5,7,.84),rgba(4,5,7,.66) 62%,rgba(4,5,7,0))!important}
+.con.k6 .lead{font-size:34px}
+.tgs{margin-top:34px;display:flex;flex-direction:column;gap:30px}
+.tgg h3{font:400 31px/1.3 var(--serif);color:#ffe3bd;margin-bottom:12px;letter-spacing:.02em}
+.tgg .tgr{display:flex;align-items:center;font:300 25px/1.3 var(--sans);color:#f4f1ea;margin:0 0 10px 26px;white-space:nowrap}
+.tgg .tgr .c{font-size:24px;padding:8px 16px 9px}
+.who{display:inline-block;width:84px;font:400 22px var(--sans);color:rgba(244,241,234,.66)}
+.res{display:inline-block;font:500 32px var(--serif);color:#ffd49a;text-shadow:0 0 calc(var(--rg,1)*16px) rgba(255,180,90,.5)}
+.tgend{margin-top:38px;font:300 30px var(--serif);color:#f4f1ea;white-space:nowrap}
 </style>
 </head>
 <body class="s0">
@@ -337,7 +364,7 @@ body.s0 #keys,body.s0 #depth .hd,body.s0 #depth .scale em{text-shadow:none}
     <div id="snd">소리 꺼짐 · 아무 키나 누르면 켜짐</div>
     <div id="depth"><div class="hd">심도 · DEPTH (KM)</div><div class="big">00<small>.00</small></div><div class="pl">지표</div><div class="scale"></div></div>
     <div id="keys">→ · Space · 클릭 다음 &nbsp; ← 위로 &nbsp; 숫자 장 이동 &nbsp; Home 처음 &nbsp; N 노트 &nbsp; F 전체 화면 &nbsp; M 소리</div>
-    <div id="aimark">AI 생성 이미지 · 배경</div>
+    <div id="aimark" style="display:none"></div>
     <div id="fps"></div>
   </div>
   <div id="notes"></div>
@@ -569,11 +596,17 @@ const BODY={
  <div class="demo it"><video src="images/dice_battle.mp4" autoplay muted loop playsinline></video>
   <div class="qr"><img src="images/qr_dice.png" alt="QR"><span>직접 해 보기</span></div></div>`,
 6:`<p class="lead it">모든 것은 태그로 설명된다.</p>
- <div class="tg it">
-  <div class="tgr"><em>태그 하나 = 효과 하나</em><p><span class="c">고화력</span> → 위력 +1</p></div>
-  <div class="tgr"><em>태그가 모이면 = 새 기술</em><p><span class="c">빛 굴절</span> + <span class="c">고화력</span> → <b>집속 광선</b></p></div>
+ <div class="tgs">
+  <div class="tgg"><h3 class="it">가진 태그가, 할 수 있는 것을 정한다</h3>
+   <div class="tgr it"><span class="c">인류</span><span class="ar">→</span><span>고대 의료 장치를 쓸 수 있다</span></div>
+   <div class="tgr it"><span class="c">마나 침해</span><span class="ar">→</span><span>침해 사격을 쓸 수 있다</span></div></div>
+  <div class="tgg"><h3 class="it">태그를 걸어, 버프와 디버프가 된다</h3>
+   <div class="tgr it"><span class="who self">나에게</span><span class="c">굴절 장막</span><span class="ar">→</span><span>나를 노리는 사격이 잘 안 맞는다</span></div>
+   <div class="tgr it"><span class="who foe">적에게</span><span class="c">침해</span><span class="ar">→</span><span>다음 방어에 보호막을 쓸 수 없다</span></div></div>
+  <div class="tgg"><h3 class="it">태그가 모이면, 새 기술이 된다</h3>
+   <div class="tgr it mix"><span class="c">빛 굴절</span><span class="pl">+</span><span class="c">고화력</span><span class="ar">→</span><b class="res">집속 광선</b></div></div>
  </div>
- <p class="tgend it">직업도 레벨도 없다. 태그 조합이 곧 캐릭터다.</p>`,
+ <p class="tgend it">종족도, 스킬도, 상태도, 장치도 — 시스템의 모든 부분이 태그에 의존한다.</p>`,
 7:`<div class="dev3"><div class="it"><span class="lab">무엇을 만들었나</span>
   <ul class="lines"><li>전초기지 → 하강 → 탐사·전투 → 귀환, 원정 한 바퀴</li><li>3D 물리 주사위 전투</li><li>대화·퀘스트·지도·태그 편집기</li><li>자동 테스트 168개</li></ul></div>
  <div class="it"><span class="lab">지금 하고 있는 것</span><ul class="lines"><li>모바일 주사위 → 전투 데모 테스트</li></ul></div>
@@ -582,16 +615,72 @@ const BODY={
 };
 const FOOT={};
 /* 글 자리 [left, top, width, height] */
-const BOX={1:[110,190,1100,460],2:[110,170,1120,560],3:[760,80,900,220],4:[110,180,1100,560],5:[110,150,1700,800],6:[110,180,1300,620],
+const BOX={1:[110,190,1100,460],2:[110,170,1120,560],3:[760,80,900,220],4:[110,180,1100,560],5:[110,150,1700,800],6:[110,100,1400,900],
  7:[110,150,1640,700],8:[0,0,10,10]};
 const $panels=$('#panels'),PN=[null];
 for(let k=1;k<NS;k++){const el=document.createElement('section');el.className='con k'+k;const b=BOX[k];
   Object.assign(el.style,{left:b[0]+'px',top:b[1]+'px',width:b[2]+'px',height:b[3]+'px'});
   el.innerHTML=`<div class="glass"></div><div class="scan"></div><i class="cn b"></i><i class="cn c"></i><i class="cn d"></i>
    <div class="tab"><span class="led"></span><span class="no">${DEPTH_TXT(k)}</span><h2>${SL[k].ko}</h2><span class="en">${SL[k].en}</span></div>
-   <div class="body">${BODY[k]}</div><div class="foot"><span>LB-INTRO 013</span><span>// 심도 ${DEPTH_TXT(k)} · ${SL[k].pl}</span><span class="sp"></span><span>${FOOT[k]}</span></div>`;
+   <div class="body">${BODY[k]}</div><div class="foot"><span>LB-INTRO 014</span><span>// 심도 ${DEPTH_TXT(k)} · ${SL[k].pl}</span><span class="sp"></span><span>${FOOT[k]}</span></div>`;
   if(k===8){el.style.display='none';}if(k===3){el.querySelector('.body').style.display='none';}
   $panels.appendChild(el);el._its=[...el.querySelectorAll('.it')];el._tab=el.querySelector('.tab');el._shots=[...el.querySelectorAll('.shot')];PN.push(el);}
+/* ===== 014: 글자 등장 효과 엔진 (ta 기반, transform·opacity·filter·clip-path 위주) ===== */
+const RV_SET='0123456789#%&@$*+=<>/\\ABCDEFGHJKMNPRSTVXZ';
+function rvSplit(el,txt){const parts=txt.split('<br>');let n=0;
+  el.innerHTML=parts.map(p=>[...p].map(ch=>ch===' '?'<span class="ch sp"> </span>':`<span class="ch" style="--i:${n++}">${ch}</span>`).join('')).join('<br>')+`<i class="sw" aria-hidden="true">${txt}</i>`;
+  el._ch=[...el.querySelectorAll('.ch:not(.sp)')];el._sw=el.querySelector('.sw');return n;}
+function rvPrep(el){
+  const h2=el.querySelector('.tab h2');if(h2&&h2.textContent.trim())rvSplit(h2,h2.innerHTML);el._h2=h2;
+  const no=el.querySelector('.tab .no');el._no=no;if(no)no._txt=no.textContent;
+  const en=el.querySelector('.tab .en');el._en=(en&&en.textContent.trim())?en:null;if(el._en)en._txt=en.textContent;
+  // 줄 단위: ul.it 은 li 를, 나머지 .it 은 그 자체를 한 줄로
+  const L=[];el._its.forEach(it=>{if(it.matches('ul'))it.querySelectorAll('li').forEach(li=>L.push(li));else L.push(it);});
+  const nT=h2&&h2._ch?h2._ch.length:0, t0=.28+Math.min(.4,nT*.03);
+  const step=L.length>1?clamp((1.0-t0)/(L.length-1),.05,.18):0;
+  el._rv=L.map((li,j)=>{const s=t0+j*step;
+    const chips=[...li.querySelectorAll('.c')].map((c,m)=>({el:c,s:s+.08+m*.07}));
+    const last=chips.length?chips[chips.length-1].s:s;
+    const ars=[...li.querySelectorAll('.ar')].map(a=>({el:a,s:last+.1}));
+    const res=li.querySelector('.res');
+    return {el:li,s,chips,ars,res,mix:li.classList.contains('mix'),rs:(ars.length?ars[0].s:last)+.06};});
+  el._rvEnd=Math.max(1,...el._rv.map(r=>r.res?r.rs+.32:(r.ars.length?r.ars[0].s+.3:r.s+.45)));
+  el._its.forEach(it=>{it.style.opacity=1;});}
+function rvDecode(sp,t){if(!sp)return;const a=sat(t/.3);if(a>=1){if(sp.textContent!==sp._txt)sp.textContent=sp._txt;return;}
+  const n=Math.floor(a*sp._txt.length);let s='';for(let i=0;i<sp._txt.length;i++)s+=i<n||sp._txt[i]===' '?sp._txt[i]:RV_SET[(Math.random()*RV_SET.length)|0];
+  sp.textContent=s;sp.style.opacity=t>0?1:0;}
+function rvChars(h,t,base,gap,blur,spread){if(!h||!h._ch)return;const n=h._ch.length;
+  h._ch.forEach((c,i)=>{const a=REDUCED?sat(t/.4):eout((t-base-i*gap)/.45);
+    c.style.opacity=a.toFixed(3);
+    if(REDUCED){c.style.filter='';c.style.transform='';return;}
+    c.style.filter=a<1?`blur(${((1-a)*blur).toFixed(2)}px)`:'none';
+    c.style.transform=a<1?`translateX(${((1-a)*(i-(n-1)/2)*spread).toFixed(2)}px)`:'none';});
+  if(h._sw){const sw0=base+n*gap+.35,u=REDUCED?0:sat((t-sw0)/.7);h._sw.style.opacity=(u>0&&u<1)?Math.sin(Math.PI*u).toFixed(3):0;h._sw.style.backgroundPosition=`${(100-u*100).toFixed(1)}% 0`;}}
+function rvRun(el,t,done){
+  if(done)t=99;
+  rvChars(el._h2,t,.12,.035,8,3.2);
+  if(!REDUCED){rvDecode(el._no,t-.05);if(el._en)rvDecode(el._en,t-.15);}else{if(el._no)el._no.textContent=el._no._txt;}
+  el._rv.forEach(r=>{
+    if(REDUCED){const a=sat((t-.2)/.4);r.el.style.opacity=a;r.el.style.clipPath='';r.el.style.transform='';
+      r.chips.forEach(c=>c.el.style.cssText='--b:1;--t:1;--g:0');r.ars.forEach(a2=>a2.el.style.clipPath='');if(r.res)r.res.style.cssText='';return;}
+    const a=eout((t-r.s)/.42);
+    r.el.style.opacity=a>0?1:0;
+    r.el.style.transform=a<1?`translateY(${((1-a)*9).toFixed(1)}px)`:'none';
+    r.el.style.clipPath=a<1?`inset(-6px ${((1-a)*100).toFixed(1)}% ${((1-a)*9).toFixed(1)}px -6px)`:'none';
+    r.chips.forEach((c,m)=>{const b=sat((t-c.s)/.28),tx=sat((t-c.s-.16)/.2),g=sat((t-c.s-.22)/.5);
+      const pull=r.mix?(eout(sat((t-r.rs+.22)/.22))-eout(sat((t-r.rs)/.3)))*(m===0?7:-7):0;
+      c.el.style.setProperty('--b',b.toFixed(3));c.el.style.setProperty('--t',tx.toFixed(3));
+      c.el.style.setProperty('--g',(g>0&&g<1?Math.sin(Math.PI*g):0).toFixed(3));
+      c.el.style.transform=pull?`translateX(${pull.toFixed(2)}px)`:'none';});
+    r.ars.forEach(x=>{const w=eout((t-x.s)/.2);x.el.style.clipPath=w<1?`inset(-4px ${((1-w)*100).toFixed(1)}% -4px 0)`:'none';});
+    if(r.res){const q=eout((t-r.rs)/.32),gl2=sat((t-r.rs-.1)/.8);r.res.style.opacity=q.toFixed(3);
+      r.res.style.filter=q<1?`blur(${((1-q)*6).toFixed(2)}px)`:'none';
+      r.res.style.setProperty('--rg',(gl2<1?1+1.2*Math.sin(Math.PI*gl2):1).toFixed(3));}
+  });}
+for(let k=1;k<NS;k++)rvPrep(PN[k]);
+let rvSkip=false;
+// 1장·마무리 장 제목: 글자 단위 흐림 → 선명 + 빛줄기 한 번 (기존 페이드는 그대로)
+const $s0h=$('#s0 h1'),$enh=$('#endT h1');rvSplit($s0h,$s0h.innerHTML);rvSplit($enh,$enh.innerHTML);
 /* 5장 링 입력: 도착했을 때만 불러온다 */
 /* 5장: 주사위 전투 시안 v5.1 녹화 영상(무음 반복). 정지 촬영 때는 결과 장면에 멈춤 */
 const ringV=PN[5].querySelector('.ring video');
@@ -628,7 +717,7 @@ const NOTES={
 3:['글: 10_글초안.md 4장(제목만). 그림: AI b3_discovery — 확정 컨셉 4인을 참고 이미지로 넣은 AI 그림.'],
 4:['글: 10_글초안.md 5장(확정). 그림: AI b4_outpost.'],
 5:['글: 10_글초안.md 6장(확정). 영상: dice_battle_v5_4.html 한 턴 녹화(무음). QR: https://topazgrassfield.github.io/p-uy9jlrpx/dice/'],
-6:['글: 사용자 확정 태그 장(13 요청서). 그림: AI a6_glow.'],
+6:['글: 사용자 확정 태그 장(14 요청서). 그림: AI a6_glow.'],
 7:['글: 10_글초안.md 8장(확정) + 올해 목표 한 줄(맵 제작 툴, 근거 map-system.md). 그림: AI a7_camp.'],
 8:['마무리: 1장 제목 반복. 그림: AI a8_up.'],
 };
@@ -733,7 +822,7 @@ function go(to,user){
   to=clamp(to,0,NS-1);
   if(tr){finish();}
   if(to===cur)return;
-  tr={from:cur,to,t0:clock()};
+  tr={from:cur,to,t0:clock()};rvSkip=false;
   const dn=to>cur;
   sfx('clunk',0,dn?1:1.15); sfx('rumble',U0,U1-U0+.2,dn?0:1);
   if(Math.abs(to-cur)>=1&&Math.random()<.4) sfx('groan',U0+.2,100*Math.pow(2,-to/12),2.2,.09);
@@ -744,7 +833,8 @@ function go(to,user){
 }
 function finish(){if(!tr)return;yoBase+=Math.sign(tr.to-tr.from)*1.6;cur=tr.to;arrive=tr.t0+TD;tr=null;
   if(!SL[cur].bridge) loadBridge(false); if(cur!==5) ringLoad(false); renderNotes(cur);}
-function next(){if(cur===0&&!tr){audioInit();started=true;}go((tr?tr.to:cur)+1,true);}
+function next(){if(!tr&&cur>0&&!FREEZE&&!rvSkip&&PN[cur]&&clock()-arrive<PN[cur]._rvEnd){rvSkip=true;return;} // 등장 중 클릭 = 즉시 완성
+  if(cur===0&&!tr){audioInit();started=true;}go((tr?tr.to:cur)+1,true);}
 function prev(){go((tr?tr.to:cur)-1,true);}
 
 /* 3장 다리층: 07 사본 */
@@ -805,6 +895,8 @@ function frame(){
   // --- 0장 글 ---
   const s0=$('#s0');s0.style.opacity=tr?(kA===0?1-sat(tt/.35):0):(cur===0?Math.min(1,ta/1.2):0);
   s0.querySelector('.press').style.opacity=(.55+.45*Math.sin(now*2.2)).toFixed(3);
+  if(cur===0||(tr&&kA===0))rvChars($s0h,tr?99:ta,.1,.07,8,7);
+  if(cur===8&&!tr)rvChars($enh,ta,4.35,.07,8,7);
   // --- 패널 ---
   for(let k=1;k<NS;k++){const el=PN[k];let o=0,o2=0;
     if(tr){if(k===kA)o=o2=1-sat(tt/.3);}
@@ -814,7 +906,8 @@ function frame(){
       el.style.opacity=Math.min(1,o*2.5);
       el.style.transform=`rotateY(${ry.toFixed(2)}deg) rotateX(${((1-o)*-70+rx).toFixed(2)}deg) scaleY(${(.05+.95*o).toFixed(3)})`;
       el._tab.style.transform=`translateX(${((1-o2)*-50).toFixed(1)}px)`;el._tab.style.opacity=o2;
-      const tin=tr?99:ta;el._its.forEach((it,i)=>{const a=REDUCED?1:sat((tin-.35-i*.08)/.35);it.style.opacity=tr?o:a;it.style.transform=`translateY(${((1-a)*10).toFixed(1)}px)`;});
+      el._its.forEach(it=>{it.style.opacity=tr?o:1;});
+      {const t=tr?99:ta;if(t>3.4){if(!el._rvDone){rvRun(el,99,true);el._rvDone=true;}}else{el._rvDone=false;rvRun(el,t,rvSkip&&!tr);}}
       el._shots.forEach((s,i)=>{const a=tr?o:(REDUCED?1:eout((ta-.9-i*.45)/.6));s.style.opacity=a;s.style.transform=`scale(${(.82+.18*a).toFixed(3)}) translateZ(0)`;s.style.filter=`blur(${((1-a)*6).toFixed(1)}px)`;});
       if(k===7&&!tr)el.querySelectorAll('[data-n]').forEach(b=>{b.textContent=Math.round(+b.dataset.n*(REDUCED?1:eout((ta-.4)/1.2)));});
     }}
