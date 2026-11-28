@@ -601,6 +601,11 @@ function sfx(name,delay=0,...a){if(!AU.ctx||AU.muted)return;const t=AU.ctx.curre
   AU.log.push({name,at:+(t).toFixed(2),dur:+(d||0).toFixed(2)});}
 function updSnd(){$('#snd').textContent=!AU.ctx?'소리 꺼짐 · 아무 키나 누르면 켜짐':AU.muted?'소리 음소거 · M':'소리 켜짐 · M 음소거';}
 function toggleMute(){if(!AU.ctx)return;AU.muted=!AU.muted;AU.master.gain.setTargetAtTime(AU.muted?0:.75,AU.ctx.currentTime,.15);updSnd();}
+
+// 탭이 가려지거나 닫히면 소리 정지 (사용자 요청 2026-11-28)
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden)AU.ctx.suspend();else if(!AU.muted)AU.ctx.resume();});
+addEventListener('blur',()=>{if(AU.ctx&&document.hidden)AU.ctx.suspend();});
+addEventListener('pagehide',()=>{try{AU.ctx&&AU.ctx.close();}catch(e){}});
 let nextGroan=8,nextHiss=4;
 function ambientTick(now){if(!AU.ctx||AU.muted)return;
   if(now>nextGroan){sfx('groan',0,90*Math.pow(2,-cur/12),2.4+Math.random()*1.6,.06+.03*Math.random());nextGroan=now+11+Math.random()*10;}
