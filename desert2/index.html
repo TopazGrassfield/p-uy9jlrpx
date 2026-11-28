@@ -637,10 +637,11 @@ function audioInit(){
   AU.amb={wg,whg,dl,dg,o1,o2,o3,rbg};
   auDepth(cur,true); updSnd();
 }
+const AMB=(()=>{const v=parseFloat(new URLSearchParams(location.search).get('amb'));return isFinite(v)?v:.4;})(); // 배경 환경음 크기(기본 0.4 = 이전의 40%, ?amb=1 이전과 같음)
 function auDepth(d,now){const A=AU.amb,C=AU.ctx;if(!A)return;const T=now?.05:1.2,t=C.currentTime;const f=d/9;
-  A.wg.gain.setTargetAtTime(.30*(1-f)+.03,t,T);A.whg.gain.setTargetAtTime(.035*(1-f)+.004,t,T);
+  A.wg.gain.setTargetAtTime(AMB*(.30*(1-f)+.03),t,T);A.whg.gain.setTargetAtTime(AMB*(.035*(1-f)+.004),t,T);
   const hz=58*Math.pow(2,-f*1.15);A.o1.frequency.setTargetAtTime(hz,t,T);A.o2.frequency.setTargetAtTime(hz*1.009,t,T);A.o3.frequency.setTargetAtTime(hz/2,t,T);
-  A.dl.frequency.setTargetAtTime(240-f*120,t,T);A.dg.gain.setTargetAtTime(.035+.11*f,t,T);A.rbg.gain.setTargetAtTime(.05+.25*f,t,T);}
+  A.dl.frequency.setTargetAtTime(240-f*120,t,T);A.dg.gain.setTargetAtTime(AMB*(.035+.11*f),t,T);A.rbg.gain.setTargetAtTime(AMB*(.05+.25*f),t,T);}
 function env(g,t,a,peak,dur,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+Math.max(a,dur-rel));g.gain.exponentialRampToValueAtTime(.0001,t+dur);}
 function nsrc(buf,t,dur){const C=AU.ctx,s=C.createBufferSource();s.buffer=buf;s.loop=true;s.start(t,Math.random()*2);s.stop(t+dur+.05);return s;}
 const SFX={
@@ -676,8 +677,8 @@ function updSnd(){$('#snd').textContent=!AU.ctx?'소리 꺼짐 · 아무 키나 
 function toggleMute(){if(!AU.ctx)return;AU.muted=!AU.muted;AU.master.gain.setTargetAtTime(AU.muted?0:.75,AU.ctx.currentTime,.15);updSnd();}
 let nextGroan=8,nextHiss=4;
 function ambientTick(now){if(!AU.ctx||AU.muted)return;
-  if(now>nextGroan){sfx('groan',0,90*Math.pow(2,-cur/12),2.4+Math.random()*1.6,.06+.03*Math.random());nextGroan=now+11+Math.random()*10;}
-  const s=SL[cur];if(s.st&&now>nextHiss){sfx('hiss',0,1.4+Math.random(),.05);nextHiss=now+6+Math.random()*7;}}
+  if(now>nextGroan){sfx('groan',0,90*Math.pow(2,-cur/12),2.4+Math.random()*1.6,AMB*(.06+.03*Math.random()));nextGroan=now+18+Math.random()*14;}
+  const s=SL[cur];if(s.st&&now>nextHiss){sfx('hiss',0,1.4+Math.random(),AMB*.05);nextHiss=now+10+Math.random()*10;}}
 // 녹음(검수용): __recStart() → __recStop() 가 base64 webm을 돌려준다
 window.__recStart=()=>{const mr=new MediaRecorder(AU.rec.stream,{mimeType:'audio/webm'});AU.chunks=[];mr.ondataavailable=e=>AU.chunks.push(e.data);mr.start();AU.mr=mr;return true;};
 window.__recStop=()=>new Promise(res=>{AU.mr.onstop=()=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(',')[1]);fr.readAsDataURL(new Blob(AU.chunks,{type:'audio/webm'}));};AU.mr.stop();});
